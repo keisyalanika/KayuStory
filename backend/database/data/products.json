@@ -1,0 +1,85 @@
+[
+  {
+    "id": 1,
+    "name": "Spinning Box Premium",
+    "titleFormatted": "Spinning Box Premium",
+    "badge": "Koleksi Unggulan",
+    "tag": "Best Seller",
+    "desc": "Kotak putar foto 100% kayu pinus solid premium dengan mekanisme putar halus, lampu LED & charger Type-C",
+    "price": 279000,
+    "normalPrice": 309000,
+    "imageUrl": "/spinning-box-pine-premium.jpg",
+    "lineupUrl": "/spinning-box-lineup.jpg",
+    "material": "100% Kayu Pinus Solid",
+    "capacity": "15 foto",
+    "charger": "Charger Type-C",
+    "leadTime": "5–8 hari pengerjaan (Tersedia Layanan Express)",
+    "features": [
+      "15 foto",
+      "Bahan: 100% Kayu Pinus Solid",
+      "Charger Type-C",
+      "Urutan foto dapat direquest",
+      "Free Photo Printing & Cutting",
+      "Lampu LED",
+      "Dapat di Grafir Tulisan (+50.000)",
+      "5–8 hari pengerjaan",
+      "Tersedia Layanan Express"
+    ]
+  },
+  {
+    "id": 2,
+    "name": "Spinning Box Lite",
+    "titleFormatted": "Spinning Box Lite",
+    "badge": "Edisi Minimalis",
+    "tag": "Pilihan Ekonomis",
+    "desc": "Kotak putar foto 16 kenangan dengan 3 pilihan warna estetik berkualitas",
+    "price": 229000,
+    "normalPrice": 259000,
+    "imageUrl": "/spinning-box-dark-walnut.jpg",
+    "lineupUrl": "/spinning-box-lineup.jpg",
+    "material": "Bahan: HPL & Plywood",
+    "capacity": "16 foto",
+    "charger": "Charger Type-C",
+    "leadTime": "5–8 hari pengerjaan (Tersedia Layanan Express)",
+    "colors": [
+      {
+        "id": "Frosty White Oak",
+        "name": "Frosty White Oak",
+        "label": "Frosty White Oak",
+        "hex": "#EFECE6",
+        "borderHex": "#D5CEC5",
+        "tone": "Putih Minimalis",
+        "desc": "Serat kayu putih cerah bersih bernuansa Skandinavia",
+        "img": "/spinning-box-dark-walnut.jpg"
+      },
+      {
+        "id": "Walnut Supreme",
+        "name": "Walnut Supreme",
+        "label": "Walnut Supreme",
+        "hex": "#2B211B",
+        "borderHex": "#1E1612",
+        "tone": "Espresso Mewah",
+        "desc": "Cokelat tua pekat premium yang hangat & elegan",
+        "img": "/spinning-box-dark-walnut.jpg"
+      },
+      {
+        "id": "Brown Oak",
+        "name": "Brown Oak",
+        "label": "Brown Oak",
+        "hex": "#7A593B",
+        "borderHex": "#5E4228",
+        "tone": "Cokelat Natural",
+        "desc": "Warna kayu oak alami dengan tekstur hangat",
+        "img": "/spinning-box-dark-walnut.jpg"
+      }
+    ],
+    "features": [
+      "16 foto",
+      "Bahan: HPL & Plywood",
+      "Charger Type-C",
+      "Free Photo Printing & Cutting",
+      "Lampu LED",
+      "5–8 hari pengerjaan"
+    ]
+  }
+]

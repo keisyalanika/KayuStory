@@ -1,0 +1,46 @@
+[
+  {
+    "id": "REV-101",
+    "orderId": "KSG-0136",
+    "userName": "Lala & Rio",
+    "productName": "Spinning Box Premium",
+    "rating": 5,
+    "date": "14 Nov 2026",
+    "comment": "Bagus bangettt aslinya! Waktu box-nya diputar fotonya jalan mulus dan lampunya hangat banget. Kayu solid premiumnya kerasa tebal dan kokoh. Pasangannya suka banget!",
+    "photoUrl": "/spinning-box-pine-premium.jpg",
+    "verifiedBuyer": true
+  },
+  {
+    "id": "REV-102",
+    "orderId": "KSG-0141",
+    "userName": "Andi Pratama",
+    "productName": "Spinning Box Premium",
+    "rating": 5,
+    "date": "15 Nov 2026",
+    "comment": "Bisa grafir teks ukir sesuai request rapi banget. Colokan Type-C-nya praktis tanpa ribet ganti baterai. Sebelum diproduksi ada review draft desain dulu, mantap!",
+    "photoUrl": "/spinning-box-pine-premium.jpg",
+    "verifiedBuyer": true
+  },
+  {
+    "id": "REV-103",
+    "orderId": "KSG-0140",
+    "userName": "Salsa Nur",
+    "productName": "Spinning Box Lite",
+    "rating": 5,
+    "date": "15 Nov 2026",
+    "comment": "Spinning Box Lite warna Brown Oak estetik parah! 16 fotonya dicetak jernih dan potongannya pas. Lampu LED-nya menyala terang dan hangat.",
+    "photoUrl": "/spinning-box-dark-walnut.jpg",
+    "verifiedBuyer": true
+  },
+  {
+    "id": "REV-104",
+    "orderId": "KSG-0142",
+    "userName": "Maya Putri",
+    "productName": "Spinning Box Premium",
+    "rating": 5,
+    "date": "16 Nov 2026",
+    "comment": "Kado buat hari ulang tahun Ibu. 15 foto kenangan masa kecil tersusun rapi sesuai urutan yang saya minta. Pelayanannya cepat dan packing bubble wrap sangat tebal.",
+    "photoUrl": "/spinning-box-pine-premium.jpg",
+    "verifiedBuyer": true
+  }
+]
