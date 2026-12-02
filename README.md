@@ -49,19 +49,24 @@ php artisan migrate --seed
 
 ## Menjalankan
 
+Untuk development dengan hot reload:
+
 ```sh
+composer run dev
+```
+
+Perintah ini menjalankan Laravel HTTP server, Vite, dan queue listener sekaligus. Buka:
+
+```text
+http://127.0.0.1:8000
+```
+
+Untuk mode production-like:
+
+```sh
+npm run build
 php artisan serve
 ```
-
-Buka `http://localhost:8000`.
-
-Untuk development dengan hot reload aset:
-
-```sh
-npm run dev
-```
-
-Jalankan di terminal terpisah dari `php artisan serve`.
 
 ## Halaman
 
