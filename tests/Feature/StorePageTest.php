@@ -65,7 +65,7 @@ class StorePageTest extends TestCase
         $component->call('confirmPayment')->assertHasNoErrors();
 
         $paid = Order::find($order['id']);
-        $this->assertSame('Lunas', $paid->data['status']);
+        $this->assertSame('Lunas', $paid->status);
     }
 
     public function test_customer_can_approve_draft_and_confirm_received(): void
@@ -80,11 +80,11 @@ class StorePageTest extends TestCase
             ->call('openProof', $proofOrder['id'])
             ->call('approveDraft');
 
-        $this->assertSame('Desain Disetujui', Order::find($proofOrder['id'])->data['status']);
+        $this->assertSame('Desain Disetujui', Order::find($proofOrder['id'])->status);
 
         Livewire::test(Store::class)->call('markReceived', $shippedOrder['id']);
 
-        $this->assertSame('Diterima', Order::find($shippedOrder['id'])->data['status']);
+        $this->assertSame('Diterima', Order::find($shippedOrder['id'])->status);
     }
 
     public function test_customer_can_review_delivered_order(): void
@@ -102,7 +102,7 @@ class StorePageTest extends TestCase
             ->call('createReview')
             ->assertHasNoErrors();
 
-        $this->assertTrue((bool) Order::find($order['id'])->data['hasReviewed']);
+        $this->assertTrue((bool) Order::find($order['id'])->has_reviewed);
         $this->assertTrue(Review::allData()->contains(fn (array $review): bool => $review['comment'] === 'Ukiran rapi dan lampu hangat.'));
     }
 }

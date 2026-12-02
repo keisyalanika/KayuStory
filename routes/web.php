@@ -1,15 +1,17 @@
 <?php
 
-use App\Livewire\Pages\Admin\Dashboard;
-use App\Livewire\Pages\Home;
-use App\Livewire\Pages\Login;
-use App\Livewire\Pages\Store;
+use App\Http\Controllers\Web\AdminController;
+use App\Http\Controllers\Web\HomeController;
+use App\Http\Controllers\Web\LoginController;
+use App\Http\Controllers\Web\LogoutController;
+use App\Http\Controllers\Web\StoreController;
 use Illuminate\Support\Facades\Route;
 
-Route::livewire('/', Home::class)->name('home');
+Route::get('/', [HomeController::class, 'index'])->name('home');
 
-Route::livewire('/login', Login::class)->name('login');
+Route::get('/login', [LoginController::class, 'show'])->name('login');
+Route::post('/logout', [LogoutController::class, 'store'])->name('logout');
 
-Route::livewire('/toko', Store::class)->name('store');
+Route::get('/toko', [StoreController::class, 'index'])->name('store');
 
-Route::livewire('/admin', Dashboard::class)->name('admin');
+Route::get('/admin', [AdminController::class, 'index'])->name('admin');

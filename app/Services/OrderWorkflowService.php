@@ -2,18 +2,19 @@
 
 namespace App\Services;
 
-use App\Models\Order;
-use Carbon\Carbon;
+use App\Repositories\Contracts\OrderRepositoryInterface;
 use Illuminate\Validation\ValidationException;
 
 class OrderWorkflowService
 {
+    public function __construct(private readonly OrderRepositoryInterface $orders) {}
+
     /**
-     * @param  array<string, mixed>  $patch
+     * @param  array<string, mixed>  $attributes
      */
-    public function transition(string $orderId, array $patch, string $lane, string $message): void
+    public function transition(string $orderId, array $attributes, string $lane, string $message): void
     {
-        $order = Order::find($orderId);
+        $order = $this->orders->findModel($orderId);
 
         if (! $order) {
             throw ValidationException::withMessages([
@@ -21,18 +22,15 @@ class OrderWorkflowService
             ]);
         }
 
-        $data = $order->data;
-        $data = array_merge($data, $patch);
-        $data['logs'] = array_merge($data['logs'] ?? [], [
-            [
-                'time' => 'Hari ini '.Carbon::now()->format('H:i'),
-                'lane' => $lane,
-                'message' => $message,
-            ],
-        ]);
+        if ($attributes !== []) {
+            $this->orders->update($orderId, $attributes);
+        }
 
-        $order->data = $data;
-        $order->save();
+        $this->orders->addLog($orderId, [
+            'lane' => $lane,
+            'message' => $message,
+            'logged_at' => now(),
+        ]);
     }
 
     public function confirmPayment(string $orderId, ?string $paymentMethod = null): void
@@ -71,28 +69,26 @@ class OrderWorkflowService
 
     public function requestRevision(string $orderId, string $note): void
     {
-        $order = Order::find($orderId);
+        $order = $this->orders->findModel($orderId);
 
         if (! $order) {
             throw ValidationException::withMessages(['order' => 'Pesanan tidak ditemukan.']);
         }
 
-        $notes = $order->data['revisionNotes'] ?? [];
-        $notes[] = $note;
+        $this->orders->update($orderId, ['status' => 'Revisi Diminta']);
+        $this->orders->addRevisionNote($orderId, $note);
 
-        $this->transition(
-            $orderId,
-            ['status' => 'Revisi Diminta', 'revisionNotes' => $notes],
-            'Pelanggan',
-            'Catatan revisi dikirim: "'.$note.'"',
-        );
+        $this->orders->addLog($orderId, [
+            'lane' => 'Pelanggan',
+            'message' => 'Catatan revisi dikirim: "'.$note.'"',
+            'logged_at' => now(),
+        ]);
 
-        $this->transition(
-            $orderId,
-            [],
-            'Tim Grafis',
-            'Desainer sedang menyesuaikan draft sesuai instruksi pembeli.',
-        );
+        $this->orders->addLog($orderId, [
+            'lane' => 'Tim Grafis',
+            'message' => 'Desainer sedang menyesuaikan draft sesuai instruksi pembeli.',
+            'logged_at' => now(),
+        ]);
     }
 
     public function markReceived(string $orderId): void

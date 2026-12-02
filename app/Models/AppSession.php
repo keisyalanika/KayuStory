@@ -10,7 +10,16 @@ class AppSession extends Model
 
     public $incrementing = false;
 
-    protected $fillable = ['id', 'user'];
+    protected $fillable = [
+        'id',
+        'role',
+        'name',
+        'email',
+        'order_id',
+        'user',
+    ];
 
-    protected $casts = ['user' => 'array'];
+    protected $casts = [
+        'user' => 'array',
+    ];
 }

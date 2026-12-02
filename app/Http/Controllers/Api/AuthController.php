@@ -4,17 +4,17 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\LoginRequest;
-use App\Models\AppSession;
+use App\Services\DemoAuthService;
 use Illuminate\Http\JsonResponse;
 
 class AuthController extends Controller
 {
+    public function __construct(private readonly DemoAuthService $auth) {}
+
     public function session(): JsonResponse
     {
-        $session = AppSession::find('current');
-
         return response()->json(
-            $session?->user ?? config('kayustory.default_session'),
+            $this->auth->currentUser() ?? config('kayustory.default_session'),
         );
     }
 
@@ -22,22 +22,14 @@ class AuthController extends Controller
     {
         $user = $request->only(['role', 'name', 'email', 'orderId']);
 
-        AppSession::updateOrCreate(
-            ['id' => 'current'],
-            ['user' => $user],
-        );
+        $this->auth->login($user);
 
         return response()->json($user);
     }
 
     public function logout(): JsonResponse
     {
-        $session = AppSession::find('current');
-
-        if ($session) {
-            $session->user = null;
-            $session->save();
-        }
+        $this->auth->logout();
 
         return response()->json(null);
     }

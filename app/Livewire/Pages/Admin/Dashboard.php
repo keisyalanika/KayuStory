@@ -2,7 +2,7 @@
 
 namespace App\Livewire\Pages\Admin;
 
-use App\Models\Order;
+use App\Repositories\Contracts\OrderRepositoryInterface;
 use App\Services\CatalogService;
 use App\Services\DemoAuthService;
 use App\Services\OrderWorkflowService;
@@ -37,20 +37,20 @@ class Dashboard extends Component
         $this->currentUser = $auth->currentUser();
     }
 
-    public function render(): mixed
+    public function render(OrderRepositoryInterface $orders): mixed
     {
-        $orders = Order::allData();
-        $paidOrders = $orders->filter(
+        $orderList = $orders->allData();
+        $paidOrders = $orderList->filter(
             fn (array $order): bool => ! in_array($order['status'] ?? '', ['Menunggu Bayar', 'Kedaluwarsa'], true)
         );
         $totalOmset = $paidOrders->sum('total');
         $totalHppKayu = $paidOrders->count() * 55000;
         $totalOngkir = $paidOrders->sum('ongkir');
-        $selectedOrder = $this->selectedOrderId ? Order::find($this->selectedOrderId)?->data : null;
+        $selectedOrder = $this->selectedOrderId ? $orders->findData($this->selectedOrderId) : null;
 
         return view('livewire.pages.admin.dashboard', [
-            'orders' => $orders,
-            'filteredOrders' => $this->filterOrders($orders),
+            'orders' => $orderList,
+            'filteredOrders' => $this->filterOrders($orderList),
             'selectedOrder' => $selectedOrder,
             'paidOrders' => $paidOrders,
             'totalOmset' => $totalOmset,
@@ -75,16 +75,16 @@ class Dashboard extends Component
         $this->activeModule = 'orders';
     }
 
-    public function openDrawer(string $orderId): void
+    public function openDrawer(OrderRepositoryInterface $orders, string $orderId): void
     {
-        $order = Order::find($orderId);
+        $order = $orders->findData($orderId);
 
         if (! $order) {
             return;
         }
 
         $this->selectedOrderId = $orderId;
-        $this->resiInput = $order->data['resi'] ?? '';
+        $this->resiInput = $order['resi'] ?? '';
     }
 
     public function closeDrawer(): void
@@ -93,7 +93,7 @@ class Dashboard extends Component
         $this->resiInput = '';
     }
 
-    public function saveResi(OrderWorkflowService $workflow): void
+    public function saveResi(OrderWorkflowService $workflow, OrderRepositoryInterface $orders): void
     {
         $this->validate([
             'resiInput' => ['required', 'string', 'max:80'],
@@ -105,14 +105,14 @@ class Dashboard extends Component
             return;
         }
 
-        $order = Order::find($this->selectedOrderId);
+        $order = $orders->findData($this->selectedOrderId);
         $resi = strtoupper(trim($this->resiInput));
 
         $workflow->transition(
             $this->selectedOrderId,
             ['resi' => $resi, 'status' => 'Dikirim'],
             'Admin & Keuangan',
-            'Nomor resi '.$resi.' diinput oleh staff. Paket diserahkan ke '.($order->data['courier'] ?? 'kurir').'.',
+            'Nomor resi '.$resi.' diinput oleh staff. Paket diserahkan ke '.($order['courier'] ?? 'kurir').'.',
         );
 
         $this->toastMsg = 'Resi '.$resi.' disimpan! Status: Dikirim';
@@ -131,14 +131,17 @@ class Dashboard extends Component
         $this->toastMsg = 'Mulai mendesain #'.$orderId;
     }
 
-    public function uploadDraft(OrderWorkflowService $workflow, string $orderId): void
-    {
-        $order = Order::find($orderId);
-        $draftUrl = $order?->data['photoUrl'] ?? null;
+    public function uploadDraft(
+        OrderWorkflowService $workflow,
+        OrderRepositoryInterface $orders,
+        string $orderId,
+    ): void {
+        $order = $orders->findData($orderId);
+        $draftUrl = $order['photoUrl'] ?? null;
 
         $workflow->transition(
             $orderId,
-            array_filter(['status' => 'Review Draft', 'draftUrl' => $draftUrl]),
+            array_filter(['status' => 'Review Draft', 'draft_url' => $draftUrl]),
             'Tim Grafis',
             'Draft desain selesai & diunggah ke halaman pelanggan untuk ditinjau.',
         );
@@ -182,9 +185,9 @@ class Dashboard extends Component
         $this->toastMsg = 'Lanjut packing #'.$orderId;
     }
 
-    public function goToShipping(string $orderId): void
+    public function goToShipping(OrderRepositoryInterface $orders, string $orderId): void
     {
-        $this->openDrawer($orderId);
+        $this->openDrawer($orders, $orderId);
         $this->activeModule = 'shipping';
         $this->toastMsg = 'Paket #'.$orderId.' siap kirim. Silakan masukkan resi kurir.';
     }

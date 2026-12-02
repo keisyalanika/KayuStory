@@ -2,7 +2,7 @@
 
 namespace App\Livewire\Pages;
 
-use App\Models\Order;
+use App\Repositories\Contracts\OrderRepositoryInterface;
 use App\Services\CatalogService;
 use App\Services\CheckoutService;
 use App\Services\DemoAuthService;
@@ -123,19 +123,19 @@ class Store extends Component
         $this->reviewProduct = $firstProduct['name'] ?? '';
     }
 
-    public function render(): mixed
+    public function render(CatalogService $catalog, OrderRepositoryInterface $orders): mixed
     {
-        $orders = Order::allData();
+        $orderList = $orders->allData();
 
         return view('livewire.pages.store', [
-            'orders' => $orders,
-            'reviews' => app(CatalogService::class)->reviews(),
-            'filteredOrders' => $this->filterOrders($orders),
+            'orders' => $orderList,
+            'reviews' => $catalog->reviews(),
+            'filteredOrders' => $this->filterOrders($orderList),
             'selectedProduct' => $this->selectedProduct(),
             'totals' => $this->totals(),
             'previewPhotos' => $this->previewPhotos(),
-            'proofOrder' => $this->proofOrderId ? Order::find($this->proofOrderId)?->data : null,
-            'payOrder' => $this->payOrderId ? Order::find($this->payOrderId)?->data : null,
+            'proofOrder' => $this->proofOrderId ? $orders->findData($this->proofOrderId) : null,
+            'payOrder' => $this->payOrderId ? $orders->findData($this->payOrderId) : null,
         ]);
     }
 
@@ -283,16 +283,19 @@ class Store extends Component
         $this->toastMsg = 'Pesanan #'.$order['id'].' berhasil dibuat!';
     }
 
-    public function confirmPayment(OrderWorkflowService $workflow, ?string $orderId = null): void
-    {
-        $id = $orderId ?: $this->pendingOrderId ?: Order::query()->orderByDesc('id')->value('id');
+    public function confirmPayment(
+        OrderWorkflowService $workflow,
+        OrderRepositoryInterface $orders,
+        ?string $orderId = null,
+    ): void {
+        $id = $orderId ?: $this->pendingOrderId ?: $orders->latestId();
 
         if (! $id) {
             return;
         }
 
-        $order = Order::find($id);
-        $method = $order?->data['paymentMethod'] ?? null;
+        $order = $orders->findData($id);
+        $method = $order['paymentMethod'] ?? null;
 
         $workflow->confirmPayment($id, $method);
 

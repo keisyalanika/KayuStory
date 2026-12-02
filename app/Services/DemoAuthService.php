@@ -2,18 +2,18 @@
 
 namespace App\Services;
 
-use App\Models\AppSession;
+use App\Repositories\Contracts\SessionRepositoryInterface;
 
 class DemoAuthService
 {
-    private const SESSION_KEY = 'kayustory_user';
+    public function __construct(private readonly SessionRepositoryInterface $sessions) {}
 
     /**
      * @return array{role: string, name: string, email: string, orderId?: string}|null
      */
     public function currentUser(): ?array
     {
-        return session(self::SESSION_KEY);
+        return $this->sessions->current();
     }
 
     /**
@@ -21,23 +21,11 @@ class DemoAuthService
      */
     public function login(array $user): void
     {
-        session()->put(self::SESSION_KEY, $user);
-
-        AppSession::updateOrCreate(
-            ['id' => 'current'],
-            ['user' => $user],
-        );
+        $this->sessions->store($user);
     }
 
     public function logout(): void
     {
-        session()->forget(self::SESSION_KEY);
-
-        $session = AppSession::find('current');
-
-        if ($session) {
-            $session->user = null;
-            $session->save();
-        }
+        $this->sessions->clear();
     }
 }

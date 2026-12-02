@@ -2,22 +2,23 @@
 
 namespace App\Services;
 
-use App\Models\Product;
-use App\Models\Review;
+use App\Repositories\Contracts\ProductRepositoryInterface;
+use App\Repositories\Contracts\ReviewRepositoryInterface;
 use Illuminate\Support\Collection;
 
 class CatalogService
 {
+    public function __construct(
+        private readonly ProductRepositoryInterface $productRepository,
+        private readonly ReviewRepositoryInterface $reviewRepository,
+    ) {}
+
     /**
      * @return Collection<int, array<string, mixed>>
      */
     public function products(): Collection
     {
-        return Product::query()
-            ->orderBy('id')
-            ->get()
-            ->map(fn (Product $product): array => $product->data)
-            ->values();
+        return $this->productRepository->allData();
     }
 
     /**
@@ -25,7 +26,7 @@ class CatalogService
      */
     public function reviews(): Collection
     {
-        return Review::allData();
+        return $this->reviewRepository->allData();
     }
 
     /**

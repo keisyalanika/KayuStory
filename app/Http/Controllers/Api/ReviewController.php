@@ -4,57 +4,32 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreReviewRequest;
-use App\Models\Order;
-use App\Models\Review;
-use Carbon\Carbon;
+use App\Repositories\Contracts\OrderRepositoryInterface;
+use App\Repositories\Contracts\ReviewRepositoryInterface;
+use App\Services\ReviewService;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Support\Str;
 
 class ReviewController extends Controller
 {
+    public function __construct(
+        private readonly ReviewRepositoryInterface $reviews,
+        private readonly OrderRepositoryInterface $orders,
+        private readonly ReviewService $reviewService,
+    ) {}
+
     public function index(): JsonResponse
     {
-        return response()->json(Review::allData());
+        return response()->json($this->reviews->allData());
     }
 
     public function store(StoreReviewRequest $request): JsonResponse
     {
-        $data = $request->all();
-        $now = Carbon::now();
-
-        $review = [
-            'id' => 'REV-'.strtoupper(Str::random(4)),
-            'orderId' => $data['orderId'] ?? null,
-            'userName' => $data['userName'] ?? 'Pelanggan Terverifikasi',
-            'productName' => $data['productName'] ?? '',
-            'rating' => (int) ($data['rating'] ?? 5),
-            'date' => $now->day.' '.$now->translatedFormat('M Y'),
-            'comment' => $data['comment'] ?? '',
-            'photoUrl' => $data['photoUrl'] ?? null,
-            'verifiedBuyer' => true,
-        ];
-
-        Review::create([
-            'id' => $review['id'],
-            'order_id' => $review['orderId'],
-            'data' => $review,
-        ]);
-
-        if (! empty($review['orderId'])) {
-            $order = Order::find($review['orderId']);
-
-            if ($order) {
-                $payload = $order->data;
-                $payload['hasReviewed'] = true;
-                $order->data = $payload;
-                $order->save();
-            }
-        }
+        $review = $this->reviewService->create($request->all());
 
         return response()->json([
             'review' => $review,
-            'reviews' => Review::allData(),
-            'orders' => Order::allData(),
+            'reviews' => $this->reviews->allData(),
+            'orders' => $this->orders->allData(),
         ], 201);
     }
 }

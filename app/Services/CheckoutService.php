@@ -2,8 +2,8 @@
 
 namespace App\Services;
 
-use App\Models\Order;
-use App\Models\Product;
+use App\Repositories\Contracts\OrderRepositoryInterface;
+use App\Repositories\Contracts\ProductRepositoryInterface;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
@@ -11,6 +11,11 @@ use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 
 class CheckoutService
 {
+    public function __construct(
+        private readonly ProductRepositoryInterface $productRepository,
+        private readonly OrderRepositoryInterface $orderRepository,
+    ) {}
+
     /**
      * @param  array<string, mixed>  $input
      * @param  array<int, TemporaryUploadedFile>  $uploads
@@ -18,7 +23,7 @@ class CheckoutService
      */
     public function create(array $input, array $uploads = []): array
     {
-        $product = Product::find($input['productId'] ?? null);
+        $product = $this->productRepository->findModel($input['productId'] ?? 0);
 
         if (! $product) {
             throw ValidationException::withMessages([
@@ -26,8 +31,7 @@ class CheckoutService
             ]);
         }
 
-        $productData = $product->data;
-        $isPremium = (int) $productData['id'] === 1;
+        $isPremium = $product->id === 1;
 
         $speed = $this->findOption(config('kayustory.production_speeds', []), $input['productionSpeed'] ?? 'normal');
         $grafir = $this->findOption(config('kayustory.grafir_options', []), $input['grafirOption'] ?? 'tanpa');
@@ -42,7 +46,7 @@ class CheckoutService
         $noGrafir = $this->findOption(config('kayustory.grafir_options', []), 'tanpa');
         $shipping = $input['shippingDetails'] ?? [];
 
-        $price = (int) $productData['price'];
+        $price = $product->price;
         $speedCost = (int) $speed['cost'];
         $grafirCost = $isPremium ? (int) $grafir['cost'] : 0;
         $card = (bool) ($input['card'] ?? false);
@@ -50,7 +54,7 @@ class CheckoutService
         $ongkir = (int) $courier['price'];
         $total = $price + $speedCost + $grafirCost + $ongkir + $cardCost;
 
-        $id = $this->nextOrderId();
+        $id = $this->orderRepository->nextId();
         $photos = $this->storePhotos($uploads, $id);
 
         if ($photos === []) {
@@ -58,9 +62,6 @@ class CheckoutService
         }
 
         $now = Carbon::now();
-        $date = $now->day.' '.$now->translatedFormat('M Y');
-        $time = $now->format('G:i');
-
         $fullAddress = sprintf(
             '%s, Kel. %s, Kec. %s, %s, %s %s (Patokan: %s)',
             $shipping['street'] ?? '',
@@ -72,9 +73,10 @@ class CheckoutService
             $shipping['benchmark'] ?? '',
         );
 
-        $order = [
+        $order = $this->orderRepository->create([
             'id' => $id,
-            'name' => $shipping['name'] ?? '',
+            'product_id' => $product->id,
+            'customer_name' => $shipping['name'] ?? '',
             'phone' => $shipping['phone'] ?? '',
             'address' => $fullAddress,
             'street' => $shipping['street'] ?? null,
@@ -83,60 +85,54 @@ class CheckoutService
             'city' => $shipping['city'] ?? null,
             'district' => $shipping['district'] ?? null,
             'subdistrict' => $shipping['subdistrict'] ?? null,
-            'postalCode' => $shipping['postalCode'] ?? null,
-            'courierNote' => $shipping['courierNote'] ?? null,
-            'product' => $productData['name'],
-            'variantColor' => str_contains($productData['name'], 'Lite')
+            'postal_code' => $shipping['postalCode'] ?? null,
+            'courier_note' => $shipping['courierNote'] ?? null,
+            'product_name' => $product->name,
+            'variant_color' => str_contains($product->name, 'Lite')
                 ? ($input['variantColor'] ?? 'Brown Oak')
                 : 'Pine Wood',
             'moment' => $input['moment'] ?? '',
-            'customText' => $isPremium && ($input['grafirOption'] ?? 'tanpa') !== 'tanpa'
+            'custom_text' => $isPremium && ($input['grafirOption'] ?? 'tanpa') !== 'tanpa'
                 ? ($input['customText'] ?? '')
                 : ($noGrafir['label'] ?? ''),
-            'productionSpeed' => $speed['label'],
-            'productionSpeedCost' => $speedCost,
-            'grafirOption' => $isPremium ? $grafir['label'] : ($noGrafir['label'] ?? ''),
-            'grafirCost' => $grafirCost,
-            'card' => $card,
-            'cardMsg' => $card ? ($input['cardMsg'] ?? null) : null,
+            'production_speed' => $speed['label'],
+            'production_speed_cost' => $speedCost,
+            'grafir_option' => $isPremium ? $grafir['label'] : ($noGrafir['label'] ?? ''),
+            'grafir_cost' => $grafirCost,
+            'has_card' => $card,
+            'card_message' => $card ? ($input['cardMsg'] ?? null) : null,
             'price' => $price,
             'ongkir' => $ongkir,
             'courier' => $courier['name'],
             'total' => $total,
             'status' => 'Menunggu Bayar',
-            'date' => $date,
-            'photoUrl' => $photos[0] ?? '',
-            'photos' => $photos,
-            'paymentMethod' => $input['paymentMethod'] ?? 'QRIS',
-            'driveFolder' => '/'.$id.'/16-foto-upload/',
-            'sheetRow' => (int) str_replace('KSG-', '', $id),
-            'revisionNotes' => [],
-            'hasReviewed' => false,
-            'logs' => [
-                [
-                    'time' => $date.' '.$time,
-                    'lane' => 'Pelanggan',
-                    'message' => 'Membuat pesanan '.$productData['name']
-                        .' ('.$speed['label']
-                        .($grafirCost > 0 ? ', Tambah Grafir Laser' : '').')',
-                ],
-                [
-                    'time' => $date.' '.$time,
-                    'lane' => 'Sistem Website',
-                    'message' => 'Hitung produk Rp'.number_format($price, 0, ',', '.')
-                        .($speedCost > 0 ? ' + Express Rp'.number_format($speedCost, 0, ',', '.') : '')
-                        .($grafirCost > 0 ? ' + Grafir Rp'.number_format($grafirCost, 0, ',', '.') : '')
-                        .' + ongkir Rp'.number_format($ongkir, 0, ',', '.').' & generate kode '.$id,
-                ],
+            'ordered_at' => $now->toDateString(),
+            'photo_url' => $photos[0] ?? '',
+            'draft_url' => null,
+            'payment_method' => $input['paymentMethod'] ?? 'QRIS',
+            'drive_folder' => '/'.$id.'/16-foto-upload/',
+            'sheet_row' => (int) str_replace('KSG-', '', $id),
+            'has_reviewed' => false,
+            'resi' => null,
+        ], $photos, [
+            [
+                'lane' => 'Pelanggan',
+                'message' => 'Membuat pesanan '.$product->name
+                    .' ('.$speed['label']
+                    .($grafirCost > 0 ? ', Tambah Grafir Laser' : '').')',
+                'logged_at' => $now,
             ],
-        ];
-
-        Order::create([
-            'id' => $id,
-            'data' => $order,
+            [
+                'lane' => 'Sistem Website',
+                'message' => 'Hitung produk Rp'.number_format($price, 0, ',', '.')
+                    .($speedCost > 0 ? ' + Express Rp'.number_format($speedCost, 0, ',', '.') : '')
+                    .($grafirCost > 0 ? ' + Grafir Rp'.number_format($grafirCost, 0, ',', '.') : '')
+                    .' + ongkir Rp'.number_format($ongkir, 0, ',', '.').' & generate kode '.$id,
+                'logged_at' => $now,
+            ],
         ]);
 
-        return $order;
+        return $order->toLegacyArray();
     }
 
     /**
@@ -174,24 +170,6 @@ class CheckoutService
             }
         }
 
-        return $options[0] ?? ['id' => $id, 'label' => '', 'cost' => 0];
-    }
-
-    private function nextOrderId(): string
-    {
-        $max = Order::query()->pluck('id')->reduce(function (int $carry, string $id): int {
-            if (preg_match('/^KSG-(\d+)$/', $id, $matches) === 1) {
-                return max($carry, (int) $matches[1]);
-            }
-
-            return $carry;
-        }, 143);
-
-        do {
-            $max++;
-            $id = 'KSG-'.str_pad((string) $max, 4, '0', STR_PAD_LEFT);
-        } while (Order::find($id) !== null);
-
-        return $id;
+        return $options[0] ?? ['id' => $id, 'label' => '', 'cost' => 0, 'price' => 0, 'name' => ''];
     }
 }

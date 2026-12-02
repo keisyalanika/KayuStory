@@ -53,21 +53,21 @@ class AdminPageTest extends TestCase
     {
         $order = Order::allData()->first();
         $model = Order::find($order['id']);
-        $model->data = array_merge($model->data, ['status' => 'Lunas']);
+        $model->status = 'Lunas';
         $model->save();
 
         Livewire::test(Dashboard::class)
             ->call('startDesign', $order['id'])
             ->assertHasNoErrors();
 
-        $this->assertSame('Desain', Order::find($order['id'])->data['status']);
+        $this->assertSame('Desain', Order::find($order['id'])->status);
     }
 
     public function test_admin_can_save_tracking_number(): void
     {
         $order = Order::allData()->firstWhere('status', 'Produksi');
         $model = Order::find($order['id']);
-        $model->data = array_merge($model->data, ['status' => 'Packing']);
+        $model->status = 'Packing';
         $model->save();
 
         Livewire::test(Dashboard::class)
@@ -76,9 +76,9 @@ class AdminPageTest extends TestCase
             ->call('saveResi')
             ->assertHasNoErrors();
 
-        $updated = Order::find($order['id'])->data;
+        $updated = Order::find($order['id']);
 
-        $this->assertSame('JNE88291038', $updated['resi']);
-        $this->assertSame('Dikirim', $updated['status']);
+        $this->assertSame('JNE88291038', $updated->resi);
+        $this->assertSame('Dikirim', $updated->status);
     }
 }

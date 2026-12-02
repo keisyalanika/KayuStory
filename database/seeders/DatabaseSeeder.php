@@ -20,9 +20,17 @@ class DatabaseSeeder extends Seeder
             DemoDataSeeder::class,
         ]);
 
+        $session = config('kayustory.default_session');
+
         AppSession::updateOrCreate(
             ['id' => 'current'],
-            ['user' => config('kayustory.default_session')],
+            [
+                'role' => $session['role'] ?? null,
+                'name' => $session['name'] ?? null,
+                'email' => $session['email'] ?? null,
+                'order_id' => $session['orderId'] ?? null,
+                'user' => $session,
+            ],
         );
     }
 }
