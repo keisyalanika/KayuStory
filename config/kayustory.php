@@ -5,8 +5,8 @@ return [
     |--------------------------------------------------------------------------
     | Data demo Kayu Story
     |--------------------------------------------------------------------------
-    | Nilai default dipakai oleh seeder dan controller agar bentuk response
-    | konsisten dengan kontrak tipe di frontend.
+    | Nilai default dipakai oleh seeder, controller, dan komponen Livewire
+    | agar bentuk data tetap konsisten di seluruh aplikasi.
     */
 
     'default_session' => [

@@ -1,29 +1,15 @@
-# Kayu Story — Monorepo Frontend & Backend
+# Kayu Story
 
-Satu folder utama `KayuStory/` berisi dua proyek yang berjalan terpisah:
-
-```
-KayuStory/
-├── backend/     # Laravel 13 — REST API (PHP)
-└── frontend/    # TanStack Start + React — website (Node/npm)
-```
-
-- `backend/` melayani data (produk, pesanan, ulasan, sesi login) lewat REST API
-  di `http://localhost:8000/api`.
-- `frontend/` adalah website yang memanggil REST API tersebut, diatur lewat
-  variabel `VITE_API_BASE_URL`.
-
-Keduanya **tidak** saling menyalin kode: frontend hanya berkomunikasi lewat HTTP
-ke backend.
-
----
+Aplikasi web Kayu Story: landing page, pemesanan kado kayu kustom, ulasan pelanggan, dan dashboard operasional admin. Dibangun sebagai satu aplikasi **Laravel 13 + Livewire 4 + Tailwind CSS 4**.
 
 ## Prasyarat
 
-- PHP 8.3+ dan Composer
-- Node.js 18+ dan npm
+- PHP 8.3+
+- Composer
+- Node.js 18+ dan npm (untuk build aset)
+- MySQL 8+
 
-Cek dengan:
+Cek versi:
 
 ```sh
 php -v
@@ -32,84 +18,104 @@ node -v
 npm -v
 ```
 
----
-
-## 1. Menjalankan Backend (Laravel REST API)
-
-Buka terminal pertama:
+## Setup
 
 ```sh
-cd KayuStory/backend
 composer install
-cp .env.example .env          # Windows PowerShell: Copy-Item .env.example .env
-php artisan key:generate
-php artisan migrate:fresh --seed
-php artisan serve --host=127.0.0.1 --port=8000
-```
-
-API aktif di `http://localhost:8000/api`.
-
-Database yang dipakai adalah **SQLite** (`database/database.sqlite`) sehingga
-tidak perlu memasang MySQL. Jika file database belum ada, buat dulu:
-
-```sh
-# Windows (cmd/PowerShell)
-type nul > database\database.sqlite
-
-# macOS / Linux
-touch database/database.sqlite
-```
-
-Endpoint utama:
-
-| Method | Endpoint             | Fungsi                          |
-| ------ | -------------------- | ------------------------------- |
-| GET    | `/api/health`        | Cek status API                  |
-| GET    | `/api/config`        | Konfigurasi momen, kurir, status, foto |
-| GET    | `/api/products`      | Daftar produk                   |
-| GET    | `/api/orders`        | Daftar pesanan                  |
-| POST   | `/api/orders`        | Buat pesanan baru               |
-| PUT    | `/api/orders`        | Simpan ulang seluruh pesanan    |
-| POST   | `/api/orders/reset`  | Reset data demo pesanan/ulasan  |
-| GET    | `/api/reviews`       | Daftar ulasan                   |
-| POST   | `/api/reviews`       | Tambah ulasan                   |
-| GET    | `/api/auth/session`  | Sesi pengguna aktif             |
-| POST   | `/api/auth/login`    | Simpan sesi login               |
-| POST   | `/api/auth/logout`   | Hapus sesi login                |
-
----
-
-## 2. Menjalankan Frontend (Website)
-
-Buka terminal kedua (biarkan backend tetap berjalan):
-
-```sh
-cd KayuStory/frontend
 npm install
-cp .env.example .env          # Windows PowerShell: Copy-Item .env.example .env
+cp .env.example .env
+php artisan key:generate
+php artisan migrate --seed
+php artisan storage:link
+npm run build
+```
+
+Sesuaikan koneksi database di `.env`:
+
+```env
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=kayustory_db
+DB_USERNAME=root
+DB_PASSWORD=
+```
+
+Buat database `kayustory_db` terlebih dahulu, lalu jalankan migrasi dan seeder:
+
+```sh
+php artisan migrate --seed
+```
+
+## Menjalankan
+
+```sh
+php artisan serve
+```
+
+Buka `http://localhost:8000`.
+
+Untuk development dengan hot reload aset:
+
+```sh
 npm run dev
 ```
 
-Website aktif di `http://localhost:8080`.
+Jalankan di terminal terpisah dari `php artisan serve`.
 
-`.env` frontend:
+## Halaman
 
+| URL | Fungsi |
+| --- | --- |
+| `/` | Landing page produk |
+| `/login` | Login pelanggan / admin (demo) |
+| `/toko` | Wizard pesanan, ulasan, dan pesanan saya |
+| `/admin` | Dashboard operasional admin |
+
+## Fitur
+
+- Landing page server-rendered dengan katalog produk dan ulasan.
+- Wizard pemesanan 4 langkah: produk, kustomisasi + upload foto, pengiriman, pembayaran.
+- Upload hingga 16 foto kenangan ke `storage/app/public/orders`.
+- Status pesanan, log alur, review draft desain, revisi, resi, dan konfirmasi diterima.
+- Ulasan pembeli dengan rating dan foto.
+- Dashboard admin: overview, pesanan, studio desain, produksi, pengiriman, dan keuangan.
+- REST API lama tetap tersedia di `/api` untuk kompatibilitas.
+
+## Testing
+
+```sh
+php artisan test
 ```
-VITE_API_BASE_URL=http://localhost:8000/api
+
+Test menggunakan SQLite in-memory, jadi tidak mengganggu database MySQL development.
+
+## Struktur Singkat
+
+```text
+app/
+├─ Http/Controllers/Api/     # REST API lama
+├─ Livewire/Pages/           # Halaman Livewire
+├─ Models/                   # Order, Product, Review, AppSession
+├─ Services/                 # Checkout, workflow, katalog, auth, review
+└─ Support/                  # Money, StatusTone
+
+resources/
+├─ css/app.css               # Tailwind + design system
+├─ js/app.js
+└─ views/
+   ├─ layouts/app.blade.php
+   ├─ components/            # Komponen Blade landing & UI
+   └─ livewire/pages/        # View halaman Livewire
+
+database/
+├─ data/                     # Data demo produk, order, review
+├─ migrations/
+└─ seeders/
 ```
 
-Jika `VITE_API_BASE_URL` tidak diisi, frontend tetap memakai default
-`http://localhost:8000/api`.
+## Catatan Development
 
----
-
-## Ringkasan alur menjalankan
-
-| Terminal   | Perintah                                              | URL                    |
-| ---------- | ----------------------------------------------------- | ---------------------- |
-| Terminal 1 | `cd KayuStory/backend && php artisan serve`           | http://localhost:8000  |
-| Terminal 2 | `cd KayuStory/frontend && npm run dev`                | http://localhost:8080  |
-
-Backend dan frontend memang dijalankan **terpisah**. Frontend akan menampilkan
-error koneksi bila backend belum menyala, dan sebaliknya data tidak akan muncul
-tanpa REST API.
+- `storage:link` wajib dijalankan sekali agar foto pesanan dapat diakses publik.
+- Data demo dapat dikembalikan lewat tombol **Muat Ulang Data** di dashboard admin atau `php artisan db:seed --class=DemoDataSeeder`.
+- Login masih berupa demo session tanpa validasi password. Untuk produksi, ganti dengan autentikasi Laravel yang sesungguhnya.
