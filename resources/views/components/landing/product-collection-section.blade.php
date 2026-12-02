@@ -61,7 +61,7 @@
                     </div>
 
                     <div class="p-5 pt-0">
-                        <a href="{{ route('store') }}" class="flex w-full items-center justify-center gap-2 rounded-2xl bg-wood py-2.5 text-center text-xs font-bold text-primary-foreground shadow-xs transition hover:opacity-95">
+                        <a href="{{ route('store', ['product' => $product['id']]) }}" class="flex w-full items-center justify-center gap-2 rounded-2xl bg-wood py-2.5 text-center text-xs font-bold text-primary-foreground shadow-xs transition hover:opacity-95">
                             <span>Pesan {{ $product['name'] }}</span>
                             <x-lucide-arrow-right class="size-4" />
                         </a>

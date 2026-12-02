@@ -88,6 +88,20 @@ return [
         'Diterima',
     ],
 
+    'instagram' => [
+        'handle' => 'kayu_story.gift',
+        'profile_url' => 'https://www.instagram.com/kayu_story.gift/',
+        'reel_url' => 'https://www.instagram.com/reel/DXesKOaE-Gl/',
+        'video' => '/videos/reel.mp4',
+        'image' => '/videos/reel-poster.png',
+        'caption' => 'setiap putaran punya kenangan ✨👐',
+        'liked_by' => 'nadia.permata',
+        'likes' => 69100,
+        'comments' => 196,
+        'shares' => 137,
+        'saves' => 5600,
+    ],
+
     'default_photos' => [
         '/spinning-box-pine-premium.jpg',
         '/spinning-box-dark-walnut.jpg',

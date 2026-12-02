@@ -37,6 +37,13 @@ class StorePageTest extends TestCase
             ->assertSeeText('Spinning Box Lite');
     }
 
+    public function test_store_selects_product_from_query(): void
+    {
+        Livewire::withQueryParams(['product' => 2])
+            ->test(Store::class)
+            ->assertSet('selectedProductId', 2);
+    }
+
     public function test_customer_can_create_order_and_confirm_payment(): void
     {
         Storage::fake('public');

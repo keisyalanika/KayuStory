@@ -36,7 +36,7 @@ class Login extends Component
     protected function messages(): array
     {
         return [
-            'email.required' => 'Email atau nomor WhatsApp wajib diisi.',
+            'email.required' => 'Email staff wajib diisi.',
             'password.required' => 'Kata sandi wajib diisi.',
         ];
     }
@@ -51,63 +51,34 @@ class Login extends Component
         $this->errorMsg = null;
     }
 
+    public function loginWithGoogle(DemoAuthService $auth): void
+    {
+        $auth->login([
+            'role' => 'customer',
+            'name' => 'Keisya Lanika',
+            'email' => 'keisya.lanika@gmail.com',
+        ]);
+
+        $this->redirectRoute('store');
+    }
+
     public function login(DemoAuthService $auth): void
     {
         $this->validate();
 
         $email = trim($this->email);
-        $fallbackEmail = $this->role === 'admin'
-            ? 'admin@kayustorygift.com'
-            : 'keisya.lanika@gmail.com';
 
-        $user = [
-            'role' => $this->role,
-            'name' => $this->displayName($email),
-            'email' => $email !== '' ? $email : $fallbackEmail,
-        ];
+        $auth->login([
+            'role' => 'admin',
+            'name' => 'Admin Operasional',
+            'email' => $email !== '' ? $email : 'admin@kayustorygift.com',
+        ]);
 
-        $auth->login($user);
-
-        $this->redirectRoute($this->role === 'admin' ? 'admin' : 'store');
-    }
-
-    public function quickCustomer(DemoAuthService $auth): void
-    {
-        $this->role = 'customer';
-        $this->email = 'keisya.lanika@gmail.com';
-        $this->password = '••••••••';
-        $this->errorMsg = null;
-
-        $this->login($auth);
-    }
-
-    public function quickAdmin(DemoAuthService $auth): void
-    {
-        $this->role = 'admin';
-        $this->email = 'admin@kayustorygift.com';
-        $this->password = '••••••••';
-        $this->errorMsg = null;
-
-        $this->login($auth);
+        $this->redirectRoute('admin');
     }
 
     public function render(): mixed
     {
         return view('livewire.pages.login');
-    }
-
-    private function displayName(string $email): string
-    {
-        if ($this->role === 'admin') {
-            return 'Admin Operasional';
-        }
-
-        if ($email === '') {
-            return 'Keisya Lanika';
-        }
-
-        return str_contains($email, '@')
-            ? str($email)->before('@')->toString()
-            : $email;
     }
 }

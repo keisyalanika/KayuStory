@@ -33,103 +33,99 @@
             </div>
 
             <div class="rounded-3xl border border-border bg-card p-7 shadow-soft">
-                <form wire:submit="login" class="space-y-4">
-                    <div>
-                        <label class="mb-1.5 block text-xs font-bold uppercase text-muted-foreground">
-                            {{ $role === 'customer' ? 'Alamat Email / No. WhatsApp' : 'Email Staff Internal' }}
-                        </label>
-                        <div class="relative">
-                            <x-lucide-mail class="absolute left-3.5 top-3 size-4 text-muted-foreground" />
-                            <input
-                                type="text"
-                                wire:model="email"
-                                required
-                                placeholder="{{ $role === 'customer' ? 'cth: keisya.lanika@gmail.com atau 0812345678' : 'admin@kayustorygift.com' }}"
-                                class="input pl-10 text-sm"
-                            >
+                @if ($role === 'customer')
+                    <div class="space-y-4">
+                        <div class="text-center">
+                            <h2 class="text-sm font-bold text-foreground">Masuk sebagai pelanggan</h2>
+                            <p class="mt-1 text-xs leading-relaxed text-muted-foreground">
+                                Gunakan akun Google untuk memesan, menyimpan foto, dan melacak pesanan.
+                            </p>
                         </div>
-                        @error('email')
-                            <span class="mt-1 block text-[10px] font-semibold text-destructive">{{ $message }}</span>
-                        @enderror
-                    </div>
-
-                    <div>
-                        <div class="mb-1.5 flex items-center justify-between">
-                            <label class="text-xs font-bold uppercase text-muted-foreground">Kata Sandi</label>
-                            <a href="#" class="text-[11px] font-semibold text-primary hover:underline">Lupa sandi?</a>
-                        </div>
-                        <div class="relative">
-                            <x-lucide-lock class="absolute left-3.5 top-3 size-4 text-muted-foreground" />
-                            <input
-                                type="{{ $showPassword ? 'text' : 'password' }}"
-                                wire:model="password"
-                                required
-                                placeholder="Masukkan kata sandi..."
-                                class="input pr-10 pl-10 text-sm"
-                            >
-                            <button
-                                type="button"
-                                wire:click="$toggle('showPassword')"
-                                class="absolute right-3.5 top-3 text-muted-foreground hover:text-foreground"
-                            >
-                                @if ($showPassword)
-                                    <x-lucide-eye-off class="size-4" />
-                                @else
-                                    <x-lucide-eye class="size-4" />
-                                @endif
-                            </button>
-                        </div>
-                        @error('password')
-                            <span class="mt-1 block text-[10px] font-semibold text-destructive">{{ $message }}</span>
-                        @enderror
-                    </div>
-
-                    @if ($errorMsg)
-                        <div class="rounded-xl bg-destructive/10 p-3 text-xs font-semibold text-destructive">
-                            {{ $errorMsg }}
-                        </div>
-                    @endif
-
-                    <button
-                        type="submit"
-                        wire:loading.attr="disabled"
-                        class="flex w-full items-center justify-center gap-2 rounded-2xl py-3.5 text-sm font-bold shadow-soft transition disabled:opacity-60 {{ $role === 'customer' ? 'bg-wood text-primary-foreground hover:opacity-95' : 'bg-sidebar text-sidebar-foreground hover:bg-sidebar-accent' }}"
-                    >
-                        <span wire:loading.remove>
-                            {{ $role === 'customer' ? 'Masuk ke Toko Pelanggan' : 'Masuk ke Dashboard Internal' }}
-                        </span>
-                        <span wire:loading>Memproses masuk...</span>
-                        <x-lucide-arrow-right class="size-4" wire:loading.remove />
-                    </button>
-                </form>
-
-                <div class="mt-6 space-y-2 border-t border-border pt-5">
-                    <span class="block text-center text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-                        Akses Cepat (Demo Langsung)
-                    </span>
-
-                    <div class="mt-2 grid grid-cols-2 gap-2">
-                        <button
-                            type="button"
-                            wire:click="quickCustomer"
-                            class="rounded-xl border border-border bg-secondary/50 p-2.5 text-left transition hover:bg-secondary"
-                        >
-                            <div class="text-[10px] font-bold uppercase text-primary">Demo Pelanggan</div>
-                            <div class="truncate text-xs font-semibold text-foreground">Keisya (User)</div>
-                            <div class="text-[10px] text-muted-foreground">Pesan &amp; Lacak</div>
-                        </button>
 
                         <button
                             type="button"
-                            wire:click="quickAdmin"
-                            class="rounded-xl border border-border bg-sidebar/10 p-2.5 text-left transition hover:bg-sidebar/20"
+                            wire:click="loginWithGoogle"
+                            wire:loading.attr="disabled"
+                            class="flex w-full items-center justify-center gap-3 rounded-xl border border-border bg-white px-4 py-3 text-sm font-semibold text-foreground shadow-xs transition hover:bg-muted disabled:opacity-60"
                         >
-                            <div class="text-[10px] font-bold uppercase text-sidebar-primary">Demo Internal</div>
-                            <div class="truncate text-xs font-semibold text-foreground">Admin Toko</div>
-                            <div class="text-[10px] text-muted-foreground">Kelola Pesanan</div>
+                            <svg class="size-5" viewBox="0 0 24 24" aria-hidden="true">
+                                <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47a5.54 5.54 0 0 1-2.4 3.63v3h3.88c2.27-2.09 3.54-5.17 3.54-8.87z"/>
+                                <path fill="#34A853" d="M12 24c3.24 0 5.96-1.07 7.95-2.9l-3.88-3c-1.08.72-2.45 1.15-4.07 1.15-3.13 0-5.78-2.11-6.73-4.96H1.27v3.09A12 12 0 0 0 12 24z"/>
+                                <path fill="#FBBC05" d="M5.27 14.29a7.2 7.2 0 0 1 0-4.58V6.62H1.27a12 12 0 0 0 0 10.76l4-3.09z"/>
+                                <path fill="#EA4335" d="M12 4.75c1.76 0 3.34.61 4.58 1.8l3.44-3.44A11.57 11.57 0 0 0 12 0 12 12 0 0 0 1.27 6.62l4 3.09C6.22 6.86 8.87 4.75 12 4.75z"/>
+                            </svg>
+                            <span wire:loading.remove wire:target="loginWithGoogle">Lanjutkan dengan Google</span>
+                            <span wire:loading wire:target="loginWithGoogle">Menghubungkan...</span>
                         </button>
+
+                        <p class="text-center text-[10px] leading-relaxed text-muted-foreground">
+                            Login pelanggan hanya tersedia melalui Google.
+                        </p>
                     </div>
-                </div>
+                @else
+                    <form wire:submit="login" class="space-y-4">
+                        <div>
+                            <label class="mb-1.5 block text-xs font-bold uppercase text-muted-foreground">Email Staff Internal</label>
+                            <div class="relative">
+                                <x-lucide-mail class="absolute left-3.5 top-3 size-4 text-muted-foreground" />
+                                <input
+                                    type="email"
+                                    wire:model="email"
+                                    required
+                                    placeholder="admin@kayustorygift.com"
+                                    class="input pl-10 text-sm"
+                                >
+                            </div>
+                            @error('email')
+                                <span class="mt-1 block text-[10px] font-semibold text-destructive">{{ $message }}</span>
+                            @enderror
+                        </div>
+
+                        <div>
+                            <label class="mb-1.5 block text-xs font-bold uppercase text-muted-foreground">Kata Sandi</label>
+                            <div class="relative">
+                                <x-lucide-lock class="absolute left-3.5 top-3 size-4 text-muted-foreground" />
+                                <input
+                                    type="{{ $showPassword ? 'text' : 'password' }}"
+                                    wire:model="password"
+                                    required
+                                    placeholder="Masukkan kata sandi..."
+                                    class="input pr-10 pl-10 text-sm"
+                                >
+                                <button
+                                    type="button"
+                                    wire:click="$toggle('showPassword')"
+                                    class="absolute right-3.5 top-3 text-muted-foreground hover:text-foreground"
+                                >
+                                    @if ($showPassword)
+                                        <x-lucide-eye-off class="size-4" />
+                                    @else
+                                        <x-lucide-eye class="size-4" />
+                                    @endif
+                                </button>
+                            </div>
+                            @error('password')
+                                <span class="mt-1 block text-[10px] font-semibold text-destructive">{{ $message }}</span>
+                            @enderror
+                        </div>
+
+                        @if ($errorMsg)
+                            <div class="rounded-xl bg-destructive/10 p-3 text-xs font-semibold text-destructive">
+                                {{ $errorMsg }}
+                            </div>
+                        @endif
+
+                        <button
+                            type="submit"
+                            wire:loading.attr="disabled"
+                            class="flex w-full items-center justify-center gap-2 rounded-2xl bg-sidebar py-3.5 text-sm font-bold text-sidebar-foreground shadow-soft transition hover:bg-sidebar-accent disabled:opacity-60"
+                        >
+                            <span wire:loading.remove wire:target="login">Masuk ke Dashboard Internal</span>
+                            <span wire:loading wire:target="login">Memproses masuk...</span>
+                            <x-lucide-arrow-right class="size-4" wire:loading.remove wire:target="login" />
+                        </button>
+                    </form>
+                @endif
             </div>
 
             <p class="text-center text-xs text-muted-foreground">

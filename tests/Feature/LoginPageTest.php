@@ -19,36 +19,38 @@ class LoginPageTest extends TestCase
         $this->withoutVite();
     }
 
-    public function test_login_page_renders_role_switcher(): void
+    public function test_login_page_renders_role_switcher_and_google_login(): void
     {
         $this->get('/login')
             ->assertOk()
             ->assertSeeText('Selamat Datang')
             ->assertSeeText('Pelanggan (User)')
-            ->assertSeeText('Admin / Staff');
+            ->assertSeeText('Admin / Staff')
+            ->assertSeeText('Lanjutkan dengan Google')
+            ->assertSeeText('Login pelanggan hanya tersedia melalui Google.');
     }
 
-    public function test_customer_login_stores_session_and_redirects_to_store(): void
+    public function test_customer_google_login_stores_session_and_redirects_to_store(): void
     {
         Livewire::test(Login::class)
-            ->set('role', 'customer')
-            ->set('email', 'keisya.lanika@gmail.com')
-            ->set('password', 'rahasia')
-            ->call('login')
-            ->assertHasNoErrors()
+            ->call('loginWithGoogle')
             ->assertRedirect(route('store'));
 
         $user = AppSession::find('current')?->user;
 
         $this->assertSame('customer', $user['role']);
-        $this->assertSame('keisya.lanika', $user['name']);
+        $this->assertSame('Keisya Lanika', $user['name']);
         $this->assertSame('keisya.lanika@gmail.com', $user['email']);
     }
 
-    public function test_quick_admin_login_redirects_to_admin_dashboard(): void
+    public function test_admin_login_redirects_to_admin_dashboard(): void
     {
         Livewire::test(Login::class)
-            ->call('quickAdmin')
+            ->set('role', 'admin')
+            ->set('email', 'admin@kayustorygift.com')
+            ->set('password', 'rahasia')
+            ->call('login')
+            ->assertHasNoErrors()
             ->assertRedirect(route('admin'));
 
         $user = AppSession::find('current')?->user;
@@ -58,9 +60,10 @@ class LoginPageTest extends TestCase
         $this->assertSame('admin@kayustorygift.com', $user['email']);
     }
 
-    public function test_login_requires_email_and_password(): void
+    public function test_admin_login_requires_email_and_password(): void
     {
         Livewire::test(Login::class)
+            ->set('role', 'admin')
             ->call('login')
             ->assertHasErrors(['email', 'password']);
     }

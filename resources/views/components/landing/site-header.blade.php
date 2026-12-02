@@ -28,12 +28,7 @@
             </a>
 
             <nav class="hidden items-center gap-5 text-xs font-semibold text-muted-foreground lg:flex">
-                <a href="#video" class="flex items-center gap-1.5 transition hover:text-foreground">
-                    <x-lucide-play class="size-3 text-primary" />
-                    <span>Video Workshop</span>
-                </a>
                 <a href="#koleksi" class="transition hover:text-foreground">Koleksi Box</a>
-                <a href="#lineup" class="transition hover:text-foreground">Varian Kayu</a>
                 <a href="#cara-pesan" class="transition hover:text-foreground">Cara Pesan</a>
                 <a href="#lacak" class="transition hover:text-foreground">Lacak Pesanan</a>
                 <a href="#testimoni" class="transition hover:text-foreground">Ulasan Pembeli ({{ $reviewCount }})</a>

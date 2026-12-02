@@ -108,6 +108,13 @@ class Store extends Component
 
         $firstProduct = $this->products->first();
         $this->selectedProductId = (int) ($firstProduct['id'] ?? 0);
+
+        $requestedProductId = (int) request('product');
+
+        if ($requestedProductId > 0 && $this->products->contains('id', $requestedProductId)) {
+            $this->selectedProductId = $requestedProductId;
+        }
+
         $this->selectedMoment = $this->config['moments'][0] ?? '';
         $this->selectedCourierId = $this->config['couriers'][0]['id'] ?? '';
         $this->uploadedPhotos = $this->config['defaultPhotos'];

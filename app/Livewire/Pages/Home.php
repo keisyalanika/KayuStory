@@ -31,6 +31,7 @@ class Home extends Component
             'reviews' => $reviews,
             'config' => $config,
             'reviewCount' => $reviews->count(),
+            'instagram' => config('kayustory.instagram', []),
         ]);
     }
 }
