@@ -1,0 +1,181 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+model order_logs {
+  id         BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  order_id   String    @db.VarChar(255)
+  lane       String    @db.VarChar(255)
+  message    String    @db.Text
+  logged_at  DateTime? @db.DateTime(0)
+  created_at DateTime? @db.Timestamp(0)
+  updated_at DateTime? @db.Timestamp(0)
+  orders     orders    @relation(fields: [order_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "order_logs_order_id_foreign")
+
+  @@index([order_id, logged_at], map: "order_logs_order_id_logged_at_index")
+}
+
+model order_photos {
+  id         BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  order_id   String    @db.VarChar(255)
+  path       String    @db.VarChar(255)
+  sort_order Int       @default(0) @db.UnsignedSmallInt
+  created_at DateTime? @db.Timestamp(0)
+  updated_at DateTime? @db.Timestamp(0)
+  orders     orders    @relation(fields: [order_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "order_photos_order_id_foreign")
+
+  @@index([order_id, sort_order], map: "order_photos_order_id_sort_order_index")
+}
+
+model order_revision_notes {
+  id         BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  order_id   String    @db.VarChar(255)
+  note       String    @db.Text
+  created_at DateTime? @db.Timestamp(0)
+  updated_at DateTime? @db.Timestamp(0)
+  orders     orders    @relation(fields: [order_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "order_revision_notes_order_id_foreign")
+
+  @@index([order_id], map: "order_revision_notes_order_id_index")
+}
+
+model orders {
+  id                        String                 @id @db.VarChar(255)
+  product_id                BigInt?                @db.UnsignedBigInt
+  customer_name             String?                @db.VarChar(255)
+  phone                     String?                @db.VarChar(255)
+  address                   String?                @db.Text
+  street                    String?                @db.VarChar(255)
+  benchmark                 String?                @db.VarChar(255)
+  province                  String?                @db.VarChar(255)
+  city                      String?                @db.VarChar(255)
+  district                  String?                @db.VarChar(255)
+  subdistrict               String?                @db.VarChar(255)
+  postal_code               String?                @db.VarChar(20)
+  courier_note              String?                @db.Text
+  product_name              String?                @db.VarChar(255)
+  variant_color             String?                @db.VarChar(255)
+  moment                    String?                @db.VarChar(255)
+  custom_text               String?                @db.Text
+  production_speed          String?                @db.VarChar(255)
+  production_speed_cost     Int                    @default(0) @db.UnsignedInt
+  grafir_option             String?                @db.VarChar(255)
+  grafir_cost               Int                    @default(0) @db.UnsignedInt
+  has_card                  Boolean                @default(false)
+  card_message              String?                @db.Text
+  price                     Int                    @default(0) @db.UnsignedInt
+  ongkir                    Int                    @default(0) @db.UnsignedInt
+  courier                   String?                @db.VarChar(255)
+  total                     Int                    @default(0) @db.UnsignedInt
+  status                    String?                @db.VarChar(40)
+  ordered_at                DateTime?              @db.Date
+  photo_url                 String?                @db.VarChar(255)
+  draft_url                 String?                @db.VarChar(255)
+  payment_method            String?                @db.VarChar(255)
+  drive_folder              String?                @db.VarChar(255)
+  sheet_row                 Int?                   @db.UnsignedInt
+  has_reviewed              Boolean                @default(false)
+  resi                      String?                @db.VarChar(255)
+  midtrans_order_id         String?                @db.VarChar(255)
+  midtrans_token            String?                @db.VarChar(255)
+  midtrans_redirect_url     String?                @db.VarChar(500)
+  midtrans_transaction_id   String?                @db.VarChar(255)
+  midtrans_transaction_status String?              @db.VarChar(50)
+  midtrans_payment_type     String?                @db.VarChar(50)
+  midtrans_fraud_status     String?                @db.VarChar(50)
+  midtrans_paid_at          DateTime?              @db.Timestamp(0)
+  midtrans_updated_at       DateTime?              @db.Timestamp(0)
+  data                      Json
+  created_at                DateTime?              @db.Timestamp(0)
+  updated_at                DateTime?              @db.Timestamp(0)
+  order_logs                order_logs[]
+  order_photos              order_photos[]
+  order_revision_notes      order_revision_notes[]
+  products                  products?              @relation(fields: [product_id], references: [id], onDelete: SetNull, onUpdate: NoAction, map: "orders_product_id_foreign")
+
+  @@index([ordered_at], map: "orders_ordered_at_index")
+  @@index([product_id], map: "orders_product_id_foreign")
+  @@index([status], map: "orders_status_index")
+  @@index([midtrans_transaction_status], map: "orders_midtrans_transaction_status_index")
+}
+
+model product_colors {
+  id          BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  product_id  BigInt    @db.UnsignedBigInt
+  code        String    @db.VarChar(255)
+  name        String    @db.VarChar(255)
+  label       String?   @db.VarChar(255)
+  hex         String    @db.VarChar(20)
+  border_hex  String?   @db.VarChar(20)
+  tone        String?   @db.VarChar(255)
+  description String?   @db.Text
+  image_url   String?   @db.VarChar(255)
+  sort_order  Int       @default(0) @db.UnsignedSmallInt
+  created_at  DateTime? @db.Timestamp(0)
+  updated_at  DateTime? @db.Timestamp(0)
+  products    products  @relation(fields: [product_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "product_colors_product_id_foreign")
+
+  @@unique([product_id, code], map: "product_colors_product_id_code_unique")
+  @@index([product_id, sort_order], map: "product_colors_product_id_sort_order_index")
+}
+
+model product_features {
+  id         BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  product_id BigInt    @db.UnsignedBigInt
+  label      String    @db.VarChar(255)
+  sort_order Int       @default(0) @db.UnsignedSmallInt
+  created_at DateTime? @db.Timestamp(0)
+  updated_at DateTime? @db.Timestamp(0)
+  products   products  @relation(fields: [product_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "product_features_product_id_foreign")
+
+  @@index([product_id, sort_order], map: "product_features_product_id_sort_order_index")
+}
+
+model products {
+  id               BigInt             @id @db.UnsignedBigInt
+  name             String?            @db.VarChar(255)
+  title_formatted  String?            @db.VarChar(255)
+  badge            String?            @db.VarChar(255)
+  tag              String?            @db.VarChar(255)
+  description      String?            @db.Text
+  price            Int                @default(0) @db.UnsignedInt
+  normal_price     Int                @default(0) @db.UnsignedInt
+  image_url        String?            @db.VarChar(255)
+  lineup_url       String?            @db.VarChar(255)
+  material         String?            @db.VarChar(255)
+  capacity         String?            @db.VarChar(255)
+  charger          String?            @db.VarChar(255)
+  lead_time        String?            @db.VarChar(255)
+  data             Json
+  created_at       DateTime?          @db.Timestamp(0)
+  updated_at       DateTime?          @db.Timestamp(0)
+  orders           orders[]
+  product_colors   product_colors[]
+  product_features product_features[]
+  reviews          reviews[]
+}
+
+model reviews {
+  id             String    @id @db.VarChar(255)
+  order_id       String?   @db.VarChar(255)
+  product_id     BigInt?   @db.UnsignedBigInt
+  user_name      String?   @db.VarChar(255)
+  product_name   String?   @db.VarChar(255)
+  rating         Int       @default(5) @db.UnsignedTinyInt
+  reviewed_at    DateTime? @db.Date
+  comment        String?   @db.Text
+  photo_url      String?   @db.VarChar(255)
+  verified_buyer Boolean   @default(true)
+  data           Json
+  created_at     DateTime? @db.Timestamp(0)
+  updated_at     DateTime? @db.Timestamp(0)
+  products       products? @relation(fields: [product_id], references: [id], onDelete: SetNull, onUpdate: NoAction, map: "reviews_product_id_foreign")
+
+  @@index([order_id], map: "reviews_order_id_index")
+  @@index([product_id], map: "reviews_product_id_index")
+  @@index([rating], map: "reviews_rating_index")
+}
