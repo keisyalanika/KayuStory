@@ -95,21 +95,6 @@ export function AdminShell({
         </nav>
 
         <div className="mt-auto space-y-3 border-t border-sidebar-border pt-4 text-xs">
-          <div className="space-y-1.5 rounded-xl bg-sidebar-accent p-3 text-[11px]">
-            <div className="flex items-center justify-between font-bold text-sidebar-primary">
-              <span>Status Sistem</span>
-              <span className="size-2 animate-pulse rounded-full bg-accent" />
-            </div>
-            <div className="flex items-center justify-between text-sidebar-foreground/80">
-              <span>Database MySQL</span>
-              <span className="font-semibold text-accent">Terhubung</span>
-            </div>
-            <div className="flex items-center justify-between text-sidebar-foreground/80">
-              <span>Auth.js</span>
-              <span className="font-semibold text-accent">Aktif</span>
-            </div>
-          </div>
-
           <div className="flex items-center justify-between pt-1">
             <div className="flex min-w-0 flex-col">
               <span className="truncate text-xs font-bold text-sidebar-foreground">
