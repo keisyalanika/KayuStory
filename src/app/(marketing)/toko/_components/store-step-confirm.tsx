@@ -21,6 +21,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { OrderStatusBadge } from "@/components/shared/order-status-badge";
+import { CropPhotoButton } from "@/components/shared/crop-photo-button";
 import { OrderPhotoCarousel } from "@/components/shared/order-photo-carousel";
 import { EngravingPreview } from "@/components/shared/engraving/engraving-preview";
 import { useCheckout } from "@/hooks/use-checkout";
@@ -117,6 +118,19 @@ export function StoreStepConfirm({
           aspect="square"
           fit="contain"
           dark
+          cropAction={(photo, index) => (
+            <CropPhotoButton
+              photo={photo}
+              title={`Atur Posisi Foto ${index + 1}`}
+              onSave={(url) =>
+                setDraft({
+                  photos: draft.photos.map((item, itemIndex) =>
+                    itemIndex === index ? url : item,
+                  ),
+                })
+              }
+            />
+          )}
         />
         <p className="mt-2 text-[10px] text-muted-foreground">
           Geser untuk melihat semua foto yang akan dicetak.

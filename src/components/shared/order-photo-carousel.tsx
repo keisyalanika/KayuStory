@@ -2,7 +2,7 @@
 "use client";
 
 import { ChevronLeft, ChevronRight, ImageIcon } from "lucide-react";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
 
@@ -15,6 +15,7 @@ export function OrderPhotoCarousel({
   fit = "cover",
   showThumbnails = true,
   dark = false,
+  cropAction,
 }: {
   photos: string[];
   fallback?: string;
@@ -24,6 +25,7 @@ export function OrderPhotoCarousel({
   fit?: "cover" | "contain";
   showThumbnails?: boolean;
   dark?: boolean;
+  cropAction?: (photo: string, index: number) => ReactNode;
 }) {
   const [activeIndex, setActiveIndex] = useState(0);
   const images = photos.length > 0 ? photos : fallback ? [fallback] : [];
@@ -103,6 +105,8 @@ export function OrderPhotoCarousel({
           </>
         ) : null}
       </div>
+
+      {cropAction ? cropAction(active, safeIndex) : null}
 
       {showThumbnails && canSlide ? (
         <div className="flex gap-1.5 overflow-x-auto pb-1">

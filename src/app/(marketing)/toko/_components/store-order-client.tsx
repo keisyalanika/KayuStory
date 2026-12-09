@@ -20,6 +20,7 @@ export function StoreOrderClient({ product }: { product: Product }) {
   useHydrateOrderStores();
   const router = useRouter();
   const draft = useOrderDraft((state) => state.draft);
+  const setDraft = useOrderDraft((state) => state.setDraft);
   const setStep = useOrderDraft((state) => state.setStep);
   const startProductDraft = useOrderDraft(
     (state) => state.startProductDraft,
@@ -146,6 +147,7 @@ export function StoreOrderClient({ product }: { product: Product }) {
             product={product}
             draft={draft}
             selectedColor={selectedColor}
+            onChangePhotos={(photos) => setDraft({ photos })}
           />
         )}
       </div>

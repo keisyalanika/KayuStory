@@ -2,6 +2,7 @@
 
 import { ShieldCheck } from "lucide-react";
 
+import { CropPhotoButton } from "@/components/shared/crop-photo-button";
 import { OrderPhotoCarousel } from "@/components/shared/order-photo-carousel";
 import type { OrderDraft } from "@/hooks/use-order-draft";
 import { useShippingRates } from "@/hooks/use-shipping-rates";
@@ -13,10 +14,12 @@ export function StoreSummary({
   product,
   draft,
   selectedColor,
+  onChangePhotos,
 }: {
   product: Product;
   draft: OrderDraft;
   selectedColor: string;
+  onChangePhotos?: (photos: string[]) => void;
 }) {
   const shippingRates = useShippingRates();
   const totals = calculateTotals(product, {
@@ -48,6 +51,23 @@ export function StoreSummary({
           aspect="square"
           fit="cover"
           className="mb-4"
+          cropAction={
+            onChangePhotos
+              ? (photo, index) => (
+                  <CropPhotoButton
+                    photo={photo}
+                    title={`Atur Posisi Foto ${index + 1}`}
+                    onSave={(url) =>
+                      onChangePhotos(
+                        draft.photos.map((item, itemIndex) =>
+                          itemIndex === index ? url : item,
+                        ),
+                      )
+                    }
+                  />
+                )
+              : undefined
+          }
         />
 
         <h3 className="font-display text-base font-bold">Ringkasan Kado</h3>

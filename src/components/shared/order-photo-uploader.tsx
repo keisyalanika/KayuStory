@@ -4,9 +4,9 @@
 import {
   ChevronLeft,
   ChevronRight,
-  Crop,
   GripVertical,
   ImagePlus,
+  Loader2,
   Maximize2,
   Trash2,
   Upload,
@@ -16,7 +16,6 @@ import { Reorder } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
-import { CropPhotoDialog } from "@/components/shared/crop-photo-dialog";
 import { siteConfig } from "@/lib/config/site";
 import { cn } from "@/lib/utils";
 
@@ -35,28 +34,16 @@ export function OrderPhotoUploader({
   disabled?: boolean;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
-  const objectUrlsRef = useRef<string[]>([]);
   const [zoomIndex, setZoomIndex] = useState<number | null>(null);
-  const [cropQueue, setCropQueue] = useState<
-    Array<{ file: File; previewUrl: string }>
-  >([]);
-  const [cropIndex, setCropIndex] = useState(0);
-  const [cropReplaceIndex, setCropReplaceIndex] = useState<number | null>(null);
-  const [cropSource, setCropSource] = useState<string | null>(null);
-  const [cropSaving, setCropSaving] = useState(false);
+  const [uploading, setUploading] = useState<{
+    done: number;
+    total: number;
+  } | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const zoomPhoto =
-    zoomIndex !== null ? value[zoomIndex] ?? null : null;
+  const zoomPhoto = zoomIndex !== null ? value[zoomIndex] ?? null : null;
   const isZoomOpen = Boolean(zoomPhoto);
-
-  useEffect(() => {
-    return () => {
-      for (const url of objectUrlsRef.current) {
-        URL.revokeObjectURL(url);
-      }
-    };
-  }, []);
+  const busy = disabled || uploading !== null;
 
   useEffect(() => {
     if (!isZoomOpen) {
@@ -143,29 +130,7 @@ export function OrderPhotoUploader({
     }
   };
 
-  const finishCrop = () => {
-    if (cropReplaceIndex === null && cropQueue.length > 0) {
-      const next = cropIndex + 1;
-
-      if (next < cropQueue.length) {
-        setCropIndex(next);
-        setCropSource(cropQueue[next].previewUrl);
-        return;
-      }
-    }
-
-    for (const url of objectUrlsRef.current) {
-      URL.revokeObjectURL(url);
-    }
-
-    objectUrlsRef.current = [];
-    setCropSource(null);
-    setCropQueue([]);
-    setCropIndex(0);
-    setCropReplaceIndex(null);
-  };
-
-  const handleFiles = (files: FileList) => {
+  const handleFiles = async (files: FileList) => {
     const remaining = max - value.length;
 
     if (remaining <= 0) {
@@ -173,14 +138,9 @@ export function OrderPhotoUploader({
     }
 
     const selected = Array.from(files).slice(0, remaining);
-
-    if (selected.length === 0) {
-      return;
-    }
+    const valid: File[] = [];
 
     setError(null);
-
-    const nextQueue: Array<{ file: File; previewUrl: string }> = [];
 
     for (const file of selected) {
       if (!acceptedTypes.includes(file.type)) {
@@ -193,64 +153,36 @@ export function OrderPhotoUploader({
         continue;
       }
 
-      const previewUrl = URL.createObjectURL(file);
-      objectUrlsRef.current.push(previewUrl);
-      nextQueue.push({ file, previewUrl });
-    }
-
-    if (nextQueue.length > 0) {
-      setCropQueue(nextQueue);
-      setCropIndex(0);
-      setCropReplaceIndex(null);
-      setCropSource(nextQueue[0].previewUrl);
+      valid.push(file);
     }
 
     if (inputRef.current) {
       inputRef.current.value = "";
     }
-  };
 
-  const handleCropSave = async (blob: Blob) => {
-    setCropSaving(true);
-    setError(null);
-
-    const file = new File([blob], `foto-${Date.now()}.jpg`, {
-      type: "image/jpeg",
-    });
-    const url = await uploadFile(file);
-
-    if (!url) {
-      setCropSaving(false);
-      throw new Error("Gagal mengunggah foto hasil crop. Coba lagi.");
-    }
-
-    if (cropReplaceIndex !== null) {
-      onChange(
-        value.map((photo, index) =>
-          index === cropReplaceIndex ? url : photo,
-        ),
-      );
-    } else {
-      onChange([...value, url].slice(0, max));
-    }
-
-    setCropSaving(false);
-    finishCrop();
-  };
-
-  const handleCropCancel = () => {
-    if (cropSaving) {
+    if (valid.length === 0) {
       return;
     }
 
-    finishCrop();
-  };
+    const uploaded: string[] = [];
 
-  const openCropForExisting = (index: number) => {
-    setCropQueue([]);
-    setCropIndex(0);
-    setCropReplaceIndex(index);
-    setCropSource(value[index]);
+    setUploading({ done: 0, total: valid.length });
+
+    for (let index = 0; index < valid.length; index += 1) {
+      const url = await uploadFile(valid[index]);
+
+      if (url) {
+        uploaded.push(url);
+      }
+
+      setUploading({ done: index + 1, total: valid.length });
+    }
+
+    setUploading(null);
+
+    if (uploaded.length > 0) {
+      onChange([...value, ...uploaded].slice(0, max));
+    }
   };
 
   const removePhoto = (index: number) => {
@@ -273,7 +205,6 @@ export function OrderPhotoUploader({
   };
 
   const emptySlotCount = Math.max(0, max - value.length);
-  const busy = disabled || cropSaving;
 
   const lightbox =
     isZoomOpen && zoomPhoto && typeof document !== "undefined"
@@ -336,23 +267,6 @@ export function OrderPhotoUploader({
             <span className="absolute bottom-5 left-1/2 -translate-x-1/2 rounded-full bg-black/45 px-3 py-1 text-[11px] font-bold text-white backdrop-blur-sm">
               {(zoomIndex ?? 0) + 1} / {value.length}
             </span>
-
-            <button
-              type="button"
-              onClick={(event) => {
-                event.stopPropagation();
-                const index = zoomIndex;
-                setZoomIndex(null);
-
-                if (index !== null) {
-                  openCropForExisting(index);
-                }
-              }}
-              className="absolute bottom-5 right-4 inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1.5 text-[11px] font-bold text-white backdrop-blur-sm transition hover:bg-white/25"
-            >
-              <Crop className="size-3.5" aria-hidden="true" />
-              Atur posisi
-            </button>
           </div>,
           document.body,
         )
@@ -497,8 +411,8 @@ export function OrderPhotoUploader({
       </Reorder.Group>
 
       <p className="text-[10px] text-muted-foreground">
-        Klik ikon zoom untuk preview, lalu <b>Atur posisi</b> untuk crop. Geser
-        untuk mengubah urutan.
+        Klik ikon zoom untuk melihat foto lebih besar. Atur posisi / crop foto
+        lewat panel <b>Foto Kado</b>. Geser untuk mengubah urutan.
       </p>
 
       <div className="flex flex-wrap items-center gap-2">
@@ -508,8 +422,16 @@ export function OrderPhotoUploader({
           disabled={busy || value.length >= max}
           className="inline-flex items-center gap-1.5 rounded-full bg-wood px-4 py-2 text-xs font-bold text-primary-foreground shadow-xs transition hover:opacity-95 disabled:opacity-60"
         >
-          <Upload className="size-3.5" aria-hidden="true" />
-          {value.length >= max ? "Foto sudah penuh" : "Pilih Foto"}
+          {uploading ? (
+            <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+          ) : (
+            <Upload className="size-3.5" aria-hidden="true" />
+          )}
+          {uploading
+            ? `Mengunggah ${uploading.done}/${uploading.total}...`
+            : value.length >= max
+              ? "Foto sudah penuh"
+              : "Pilih Foto"}
         </button>
         <span className="text-[10px] text-muted-foreground">
           JPG/PNG/WebP · maks 5MB per foto · crop 1:1
@@ -521,28 +443,6 @@ export function OrderPhotoUploader({
       ) : null}
 
       {lightbox}
-
-      {cropSource ? (
-        <CropPhotoDialog
-          imageSrc={cropSource}
-          title={
-            cropReplaceIndex !== null
-              ? "Atur Posisi Foto"
-              : cropQueue.length > 1
-                ? `Atur Posisi Foto (${cropIndex + 1}/${cropQueue.length})`
-                : "Atur Posisi Foto"
-          }
-          description="Geser foto dan atur zoom agar pas di bingkai persegi 1:1."
-          saving={cropSaving}
-          cancelLabel={
-            cropReplaceIndex === null && cropQueue.length > 1
-              ? "Lewati"
-              : "Batal"
-          }
-          onCancel={handleCropCancel}
-          onSave={handleCropSave}
-        />
-      ) : null}
     </div>
   );
 }
