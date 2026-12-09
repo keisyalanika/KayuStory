@@ -139,7 +139,7 @@ export const checkoutSchema = z.object({
     .array(checkoutPhotoUrlSchema)
     .min(
       siteConfig.minOrderPhotos,
-      `Minimal upload ${siteConfig.minOrderPhotos} foto kenangan.`,
+      `Wajib upload ${siteConfig.minOrderPhotos} foto kenangan.`,
     )
     .max(
       siteConfig.maxOrderPhotos,

@@ -366,7 +366,7 @@ export function OrderPhotoUploader({
             Unggah Foto Kenangan
           </span>
           <span className="text-[11px] text-muted-foreground">
-            Minimal {siteConfig.minOrderPhotos} foto, maksimal {max}.
+            Wajib {max} foto.
           </span>
         </div>
 

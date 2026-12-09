@@ -29,7 +29,7 @@ export function StoreStepCustomize({
   const handleNext = () => {
     if (draft.photos.length < siteConfig.minOrderPhotos) {
       setError(
-        `Minimal upload ${siteConfig.minOrderPhotos} foto kenangan sebelum lanjut.`,
+        `Wajib upload ${siteConfig.minOrderPhotos} foto kenangan sebelum lanjut.`,
       );
       return;
     }

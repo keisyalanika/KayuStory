@@ -9,7 +9,7 @@ const steps = [
     num: "02",
     title: "Unggah 15 Foto & Teks",
     description:
-      "Ketik teks ukiran kustom dan unggah hingga 15 foto kenangan langsung di website.",
+      "Ketik teks ukiran kustom dan unggah 15 foto kenangan langsung di website.",
   },
   {
     num: "03",

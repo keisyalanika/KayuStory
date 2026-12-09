@@ -9,7 +9,7 @@ export function SiteHeader() {
     <>
       <div className="border-b border-border/70 bg-sidebar px-6 py-2 text-sidebar-foreground">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 text-xs">
-          <p>Gratis cetak dan pasang hingga 15 foto kenangan.</p>
+          <p>Gratis cetak dan pasang 15 foto kenangan.</p>
           <p className="text-sidebar-foreground/70">
             Charger Type-C · 3 Tone LED · Dirakit di Jakarta
           </p>

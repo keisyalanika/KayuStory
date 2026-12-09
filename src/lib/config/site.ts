@@ -22,7 +22,7 @@ export const siteConfig = {
   promoExpiry: "30 November 2026",
   defaultOrderId: "KSG-0143",
   packagingInsurancePrice: 10000,
-  minOrderPhotos: 4,
+  minOrderPhotos: 15,
   maxOrderPhotos: 15,
   nav: [
     { label: "Koleksi Box", href: "/#koleksi" },
