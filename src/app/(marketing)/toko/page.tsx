@@ -6,7 +6,7 @@ import { productRepository } from "@/server/repositories/product-repository";
 export const metadata: Metadata = {
   title: "Katalog Kado Kayu",
   description:
-    "Pilih Spinning Box Premium atau Lite. Kado foto kayu putar dengan lampu LED hangat, tanpa login, dan draft pesanan tersimpan otomatis.",
+    "Pilih Spinning Box Premium atau Lite. Kado foto kayu putar dengan 3 tone LED, tanpa login, dan draft pesanan tersimpan otomatis.",
 };
 
 export const revalidate = 300;

@@ -7,9 +7,9 @@ const steps = [
   },
   {
     num: "02",
-    title: "Unggah 16 Foto & Teks",
+    title: "Unggah 15 Foto & Teks",
     description:
-      "Ketik teks ukiran kustom (khusus Premium) dan unggah hingga 16 foto kenangan langsung di website.",
+      "Ketik teks ukiran kustom dan unggah hingga 15 foto kenangan langsung di website.",
   },
   {
     num: "03",
@@ -21,7 +21,7 @@ const steps = [
     num: "04",
     title: "Produksi & Kirim Aman",
     description:
-      "Kotak dirakit presisi, dites lampu LED-nya, dikemas bubble wrap tebal, dan dikirim via ekspedisi.",
+      "Kotak dirakit presisi, dites lampu 3 tone LED-nya, dikemas bubble wrap tebal, dan dikirim via ekspedisi.",
   },
 ];
 

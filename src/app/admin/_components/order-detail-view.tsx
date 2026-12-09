@@ -17,6 +17,7 @@ import { OrderPhotoGallery } from "@/app/admin/_components/order-photo-gallery";
 import { OrderResiForm } from "@/app/admin/_components/order-resi-form";
 import { OrderPhotosDownloadButton } from "@/app/admin/_components/order-photos-download-button";
 import { StatusBadge } from "@/app/admin/_components/status-badge";
+import { EngravingDownload } from "@/components/shared/engraving/engraving-download";
 import { rupiah } from "@/lib/utils";
 import type { AdminOrder } from "@/types/admin";
 
@@ -35,7 +36,7 @@ function InfoRow({
         <Icon className="size-3.5" aria-hidden="true" />
         {label}
       </span>
-      <span className="max-w-[280px] text-right font-medium text-foreground">
+      <span className="min-w-0 max-w-[62%] break-words text-right font-medium text-foreground sm:max-w-[280px]">
         {value || "-"}
       </span>
     </div>
@@ -69,7 +70,7 @@ export function OrderDetailView({ order }: { order: AdminOrder }) {
           </p>
         </div>
 
-        <div className="rounded-2xl border border-border bg-card px-5 py-3 text-right shadow-xs">
+        <div className="w-full rounded-2xl border border-border bg-card px-4 py-3 text-right shadow-xs sm:w-auto sm:px-5">
           <div className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">
             Total Tagihan
           </div>
@@ -144,11 +145,13 @@ export function OrderDetailView({ order }: { order: AdminOrder }) {
                 label="Teks Ukiran"
                 value={order.customText}
               />
-              <InfoRow
-                icon={MessageSquare}
-                label="Pesan Kartu"
-                value={order.cardMessage}
-              />
+              {order.cardMessage ? (
+                <InfoRow
+                  icon={MessageSquare}
+                  label="Pesan Kartu"
+                  value={order.cardMessage}
+                />
+              ) : null}
               <InfoRow
                 icon={FolderOpen}
                 label="Folder Drive"
@@ -156,6 +159,18 @@ export function OrderDetailView({ order }: { order: AdminOrder }) {
               />
             </div>
           </div>
+
+          {order.engraving ? (
+            <div className="space-y-3 rounded-3xl border border-border bg-card p-5 shadow-soft">
+              <h3 className="font-display text-base font-bold">
+                Desain Ukiran
+              </h3>
+              <EngravingDownload
+                design={order.engraving}
+                orderId={order.id}
+              />
+            </div>
+          ) : null}
 
           <div className="rounded-3xl border border-border bg-card p-5 shadow-soft">
             <h3 className="mb-3 font-display text-base font-bold">

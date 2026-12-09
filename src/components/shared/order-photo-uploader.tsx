@@ -1,9 +1,20 @@
 /* eslint-disable @next/next/no-img-element */
 "use client";
 
-import { GripVertical, ImagePlus, Loader2, Trash2, Upload } from "lucide-react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  GripVertical,
+  ImagePlus,
+  Loader2,
+  Maximize2,
+  Trash2,
+  Upload,
+  X,
+} from "lucide-react";
 import { Reorder } from "motion/react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 
 import { siteConfig } from "@/lib/config/site";
 import { cn } from "@/lib/utils";
@@ -14,7 +25,7 @@ const maxSize = 5 * 1024 * 1024;
 export function OrderPhotoUploader({
   value,
   onChange,
-  max = 16,
+  max = siteConfig.maxOrderPhotos,
   disabled,
 }: {
   value: string[];
@@ -23,8 +34,98 @@ export function OrderPhotoUploader({
   disabled?: boolean;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
+  const [zoomIndex, setZoomIndex] = useState<number | null>(null);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const zoomPhoto =
+    zoomIndex !== null ? value[zoomIndex] ?? null : null;
+  const isZoomOpen = Boolean(zoomPhoto);
+
+  useEffect(() => {
+    if (!isZoomOpen) {
+      return;
+    }
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [isZoomOpen]);
+
+  useEffect(() => {
+    if (!isZoomOpen) {
+      return;
+    }
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setZoomIndex(null);
+      }
+
+      if (event.key === "ArrowLeft") {
+        setZoomIndex((current) =>
+          current === null
+            ? null
+            : (current - 1 + value.length) % value.length,
+        );
+      }
+
+      if (event.key === "ArrowRight") {
+        setZoomIndex((current) =>
+          current === null ? null : (current + 1) % value.length,
+        );
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isZoomOpen, value.length]);
+
+  const uploadFile = async (file: File): Promise<string | null> => {
+    if (!acceptedTypes.includes(file.type)) {
+      setError("Format foto harus JPG, PNG, atau WebP.");
+      return null;
+    }
+
+    if (file.size > maxSize) {
+      setError("Ukuran tiap foto maksimal 5MB.");
+      return null;
+    }
+
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+
+      const response = await fetch("/api/uploads/order-photo", {
+        method: "POST",
+        body: formData,
+      });
+
+      const data = (await response.json()) as {
+        url?: string;
+        error?: string;
+      };
+
+      if (!response.ok || !data.url) {
+        throw new Error(data.error ?? "Gagal mengunggah foto.");
+      }
+
+      return data.url;
+    } catch (uploadError) {
+      setError(
+        uploadError instanceof Error
+          ? uploadError.message
+          : "Gagal mengunggah foto.",
+      );
+      return null;
+    }
+  };
 
   const handleFiles = async (files: FileList) => {
     const remaining = max - value.length;
@@ -45,46 +146,17 @@ export function OrderPhotoUploader({
     const uploaded: string[] = [];
 
     for (const file of selected) {
-      if (!acceptedTypes.includes(file.type)) {
-        setError("Format foto harus JPG, PNG, atau WebP.");
-        continue;
-      }
+      const url = await uploadFile(file);
 
-      if (file.size > maxSize) {
-        setError("Ukuran tiap foto maksimal 5MB.");
-        continue;
-      }
-
-      try {
-        const formData = new FormData();
-        formData.append("file", file);
-
-        const response = await fetch("/api/uploads/order-photo", {
-          method: "POST",
-          body: formData,
-        });
-
-        const data = (await response.json()) as {
-          url?: string;
-          error?: string;
-        };
-
-        if (!response.ok || !data.url) {
-          throw new Error(data.error ?? "Gagal mengunggah foto.");
-        }
-
-        uploaded.push(data.url);
-      } catch (uploadError) {
-        setError(
-          uploadError instanceof Error
-            ? uploadError.message
-            : "Gagal mengunggah foto.",
-        );
+      if (url) {
+        uploaded.push(url);
       }
     }
 
     if (uploaded.length > 0) {
-      onChange([...value, ...uploaded].slice(0, max));
+      const next = [...value, ...uploaded].slice(0, max);
+      onChange(next);
+      setZoomIndex(Math.max(0, value.length));
     }
 
     setUploading(false);
@@ -95,10 +167,92 @@ export function OrderPhotoUploader({
   };
 
   const removePhoto = (index: number) => {
-    onChange(value.filter((_, photoIndex) => photoIndex !== index));
+    const next = value.filter((_, photoIndex) => photoIndex !== index);
+    onChange(next);
+
+    if (zoomIndex !== null && zoomIndex >= next.length) {
+      setZoomIndex(next.length === 0 ? null : next.length - 1);
+    }
+  };
+
+  const showPhoto = (direction: -1 | 1) => {
+    setZoomIndex((current) => {
+      if (current === null || value.length === 0) {
+        return current;
+      }
+
+      return (current + direction + value.length) % value.length;
+    });
   };
 
   const emptySlotCount = Math.max(0, max - value.length);
+  const busy = disabled || uploading;
+
+  const lightbox =
+    isZoomOpen && zoomPhoto && typeof document !== "undefined"
+      ? createPortal(
+          <div
+            className="fixed inset-0 z-[120] flex items-center justify-center bg-black/45 p-4 backdrop-blur-[2px]"
+            onClick={() => setZoomIndex(null)}
+            role="presentation"
+          >
+            <button
+              type="button"
+              onClick={(event) => {
+                event.stopPropagation();
+                setZoomIndex(null);
+              }}
+              aria-label="Tutup preview foto"
+              className="absolute right-4 top-4 flex size-10 items-center justify-center rounded-full bg-white/15 text-white backdrop-blur-sm transition hover:bg-white/25"
+            >
+              <X className="size-5" aria-hidden="true" />
+            </button>
+
+            {value.length > 1 ? (
+              <>
+                <button
+                  type="button"
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    showPhoto(-1);
+                  }}
+                  aria-label="Foto sebelumnya"
+                  className="absolute left-3 top-1/2 flex size-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/15 text-white backdrop-blur-sm transition hover:bg-white/25 sm:left-6"
+                >
+                  <ChevronLeft className="size-6" aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    showPhoto(1);
+                  }}
+                  aria-label="Foto berikutnya"
+                  className="absolute right-3 top-1/2 flex size-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/15 text-white backdrop-blur-sm transition hover:bg-white/25 sm:right-6"
+                >
+                  <ChevronRight className="size-6" aria-hidden="true" />
+                </button>
+              </>
+            ) : null}
+
+            <div
+              className="flex max-h-[88vh] max-w-[92vw] items-center justify-center"
+              onClick={(event) => event.stopPropagation()}
+            >
+              <img
+                src={zoomPhoto}
+                alt={`Foto ${(zoomIndex ?? 0) + 1}`}
+                className="max-h-[88vh] max-w-[92vw] object-contain drop-shadow-2xl"
+              />
+            </div>
+
+            <span className="absolute bottom-5 left-1/2 -translate-x-1/2 rounded-full bg-black/45 px-3 py-1 text-[11px] font-bold text-white backdrop-blur-sm">
+              {(zoomIndex ?? 0) + 1} / {value.length}
+            </span>
+          </div>,
+          document.body,
+        )
+      : null;
 
   return (
     <div className="space-y-4">
@@ -108,8 +262,7 @@ export function OrderPhotoUploader({
             Unggah Foto Kenangan
           </span>
           <span className="text-[11px] text-muted-foreground">
-            Minimal {siteConfig.minOrderPhotos} foto, maksimal 16. Foto #1
-            menjadi tampilan depan box.
+            Minimal {siteConfig.minOrderPhotos} foto, maksimal {max}.
           </span>
         </div>
 
@@ -127,8 +280,11 @@ export function OrderPhotoUploader({
           {value.length > 0 ? (
             <button
               type="button"
-              onClick={() => onChange([])}
-              disabled={disabled || uploading}
+              onClick={() => {
+                onChange([]);
+                setZoomIndex(null);
+              }}
+              disabled={busy}
               className="inline-flex items-center gap-1 rounded-full border border-border px-2.5 py-1 text-[10px] font-semibold text-destructive transition hover:bg-destructive/10 disabled:opacity-50"
             >
               <Trash2 className="size-3" aria-hidden="true" />
@@ -144,7 +300,7 @@ export function OrderPhotoUploader({
         accept={acceptedTypes.join(",")}
         multiple
         className="sr-only"
-        disabled={disabled || uploading || value.length >= max}
+        disabled={busy || value.length >= max}
         onChange={(event) => {
           if (event.target.files) {
             void handleFiles(event.target.files);
@@ -156,7 +312,7 @@ export function OrderPhotoUploader({
         axis="xy"
         values={value}
         onReorder={onChange}
-        className="grid grid-cols-4 gap-2 sm:grid-cols-8"
+        className="grid grid-cols-3 gap-2.5 sm:grid-cols-5"
       >
         {value.map((photo, index) => (
           <Reorder.Item
@@ -176,17 +332,32 @@ export function OrderPhotoUploader({
               alt={`Foto ${index + 1}`}
               className="pointer-events-none h-full w-full object-cover"
             />
-            <span className="absolute left-1 top-1 flex size-5 items-center justify-center rounded-full bg-black/80 text-[9px] font-bold text-white">
+            <span className="absolute left-1.5 top-1.5 flex size-5 items-center justify-center rounded-full bg-black/80 text-[9px] font-bold text-white">
               {index + 1}
             </span>
             {index === 0 ? (
-              <span className="absolute bottom-1 left-1 right-6 truncate rounded bg-black/75 px-1 py-0.5 text-center text-[8px] font-bold text-white">
-                Foto Depan
+              <span className="absolute right-1.5 top-1.5 rounded bg-primary/90 px-1.5 py-0.5 text-[8px] font-bold uppercase text-primary-foreground">
+                Depan
               </span>
-            ) : null}
-            <span className="absolute bottom-1 right-1 flex size-4 items-center justify-center rounded bg-black/60 text-white">
-              <GripVertical className="size-2.5" aria-hidden="true" />
-            </span>
+            ) : (
+              <span className="absolute right-1.5 top-1.5 flex size-5 items-center justify-center rounded bg-black/60 text-white group-hover:bg-black/80">
+                <GripVertical className="size-3" aria-hidden="true" />
+              </span>
+            )}
+            <button
+              type="button"
+              onPointerDown={(event) => event.stopPropagation()}
+              onClick={(event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                setZoomIndex(index);
+              }}
+              disabled={busy}
+              className="absolute bottom-1.5 left-1.5 flex size-6 items-center justify-center rounded-full bg-black/60 text-white shadow-xs backdrop-blur-sm transition hover:bg-black/80 disabled:opacity-60"
+              aria-label={`Zoom foto ${index + 1}`}
+            >
+              <Maximize2 className="size-3" aria-hidden="true" />
+            </button>
             <button
               type="button"
               onPointerDown={(event) => event.stopPropagation()}
@@ -195,11 +366,11 @@ export function OrderPhotoUploader({
                 event.stopPropagation();
                 removePhoto(index);
               }}
-              disabled={disabled || uploading}
-              className="absolute right-1 top-1 flex size-5 items-center justify-center rounded-full bg-rose-600 text-[10px] font-bold text-white shadow-xs transition hover:bg-rose-700 disabled:opacity-60"
+              disabled={busy}
+              className="absolute bottom-1.5 right-1.5 flex size-6 items-center justify-center rounded-full bg-rose-600 text-white shadow-xs transition hover:bg-rose-700 disabled:opacity-60"
               aria-label={`Hapus foto ${index + 1}`}
             >
-              <Trash2 className="size-2.5" aria-hidden="true" />
+              <Trash2 className="size-3" aria-hidden="true" />
             </button>
           </Reorder.Item>
         ))}
@@ -212,8 +383,8 @@ export function OrderPhotoUploader({
               key={`empty-${slotNumber}`}
               className="relative aspect-square rounded-xl border-2 border-dashed border-border/70 bg-muted/30"
             >
-              <span className="flex h-full flex-col items-center justify-center gap-1 text-[9px] text-muted-foreground">
-                <ImagePlus className="size-4" aria-hidden="true" />
+              <span className="flex h-full flex-col items-center justify-center gap-1 text-[10px] text-muted-foreground">
+                <ImagePlus className="size-5" aria-hidden="true" />
                 {slotNumber}
               </span>
             </li>
@@ -222,14 +393,14 @@ export function OrderPhotoUploader({
       </Reorder.Group>
 
       <p className="text-[10px] text-muted-foreground">
-        Tarik foto untuk mengubah urutan. Foto #1 adalah tampilan depan.
+        Klik ikon zoom untuk melihat foto besar. Geser untuk mengubah urutan.
       </p>
 
       <div className="flex flex-wrap items-center gap-2">
         <button
           type="button"
           onClick={() => inputRef.current?.click()}
-          disabled={disabled || uploading || value.length >= max}
+          disabled={busy || value.length >= max}
           className="inline-flex items-center gap-1.5 rounded-full bg-wood px-4 py-2 text-xs font-bold text-primary-foreground shadow-xs transition hover:opacity-95 disabled:opacity-60"
         >
           {uploading ? (
@@ -251,6 +422,8 @@ export function OrderPhotoUploader({
       {error ? (
         <p className="text-[10px] font-semibold text-destructive">{error}</p>
       ) : null}
+
+      {lightbox}
     </div>
   );
 }

@@ -11,18 +11,19 @@ export const siteConfig = {
   name: "Kayu Story",
   tagline: "Every Wood Tells a Story",
   description:
-    "Studio kerajinan kado kayu personal berbasis di Jakarta. Spinning Box foto kayu putar berlampu LED hangat dan charger Type-C.",
+    "Studio kerajinan kado kayu personal berbasis di Jakarta. Spinning Box foto kayu putar berlampu 3 tone LED dan charger Type-C.",
   url: process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
   studio: {
     city: "Jakarta",
     workshop: "Jakarta, Indonesia",
-    whatsapp: "08978149658",
+    whatsapp: "085719336790",
     hours: "08.00 - 17.00 WIB",
   } satisfies Studio,
   promoExpiry: "30 November 2026",
   defaultOrderId: "KSG-0143",
-  cardPrice: 10000,
+  packagingInsurancePrice: 10000,
   minOrderPhotos: 4,
+  maxOrderPhotos: 15,
   nav: [
     { label: "Koleksi Box", href: "/#koleksi" },
     { label: "Cara Pesan", href: "/#cara-pesan" },
@@ -39,9 +40,7 @@ export const siteConfig = {
     "Kenang-kenangan Sahabat",
   ],
   couriers: [
-    { id: "jne", name: "JNE REG", est: "2–3 hari", price: 18000 },
-    { id: "jnt", name: "J&T Express", est: "1–2 hari", price: 21000 },
-    { id: "sicepat", name: "SiCepat REG", est: "2–3 hari", price: 19000 },
+    { id: "lion-parcel", name: "Lion Parcel", est: "2–5 hari" },
   ] satisfies Courier[],
   productionSpeeds: [
     { id: "normal", label: "Normal 5–8 hari", cost: 0 },

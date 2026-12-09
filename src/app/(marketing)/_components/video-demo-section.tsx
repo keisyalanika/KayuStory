@@ -27,9 +27,9 @@ const highlights: Highlight[] = [
   },
   {
     dot: true,
-    title: "Lampu LED Warm White",
+    title: "3 Tone LED",
     description:
-      "Pendaran lampu estetik di dalam box menciptakan suasana hangat dan tenang di ruangan kamar.",
+      "Pendaran 3 tone LED di dalam box menciptakan suasana hangat dan tenang di ruangan kamar.",
   },
   {
     icon: Zap,
@@ -58,7 +58,7 @@ export function VideoDemoSection() {
           </h2>
           <p className="text-xs leading-relaxed text-muted-foreground sm:text-sm">
             Saksikan bagaimana tuas kayu presisi memutar belasan foto kenangan
-            berharga dengan pendaran cahaya LED warm yang syahdu.
+            berharga dengan pendaran cahaya 3 tone LED yang syahdu.
           </p>
         </div>
 

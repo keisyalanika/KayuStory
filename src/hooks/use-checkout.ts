@@ -2,6 +2,7 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
+import { useOrderDraft } from "@/hooks/use-order-draft";
 import { useOrderHistory } from "@/hooks/use-order-history";
 import { useTRPC } from "@/lib/api/trpc";
 
@@ -18,6 +19,7 @@ export function useCheckout() {
           productName: data.productName,
           total: data.total,
           createdAt: new Date().toISOString(),
+          phone: useOrderDraft.getState().draft.shipping.phone || undefined,
         });
       },
     }),
@@ -41,5 +43,19 @@ export function useCheckout() {
     }),
   );
 
-  return { createOrder, confirmPayment, createSnap, syncStatus };
+  const deleteOrder = useMutation(
+    trpc.order.deleteOrder.mutationOptions({
+      onSuccess: () => {
+        void queryClient.invalidateQueries();
+      },
+    }),
+  );
+
+  return {
+    createOrder,
+    confirmPayment,
+    createSnap,
+    syncStatus,
+    deleteOrder,
+  };
 }

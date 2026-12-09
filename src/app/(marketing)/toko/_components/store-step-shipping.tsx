@@ -5,14 +5,28 @@ import { ArrowLeft, ArrowRight, MapPin } from "lucide-react";
 import { useEffect, type ComponentProps } from "react";
 import { useForm, useWatch } from "react-hook-form";
 
-import { FieldError } from "@/components/ui/field-error";
-import { useOrderDraft } from "@/hooks/use-order-draft";
-import { siteConfig } from "@/lib/config/site";
 import {
-  checkoutShippingSchema,
-} from "@/lib/zod/checkout";
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { FieldError } from "@/components/ui/field-error";
+import {
+  useDistricts,
+  useProvinces,
+  useRegencies,
+  useVillages,
+} from "@/hooks/use-regions";
+import { useOrderDraft } from "@/hooks/use-order-draft";
+import { useShippingRates } from "@/hooks/use-shipping-rates";
+import { resolveShippingQuote } from "@/lib/config/shipping";
+import { siteConfig } from "@/lib/config/site";
 import { cn, rupiah } from "@/lib/utils";
+import { checkoutShippingSchema } from "@/lib/zod/checkout";
 import type { CheckoutShipping } from "@/types/order";
+import type { RegionItem } from "@/types/region";
 
 function ShippingField({
   id,
@@ -44,11 +58,62 @@ function ShippingField({
   );
 }
 
-export function StoreStepShipping({
-  onBack,
+function ShippingSelect({
+  id,
+  label,
+  error,
+  hint,
+  disabled,
+  placeholder,
+  options,
+  value,
+  onChange,
 }: {
-  onBack: () => void;
+  id: string;
+  label: string;
+  error?: string;
+  hint?: string;
+  disabled?: boolean;
+  placeholder: string;
+  options: RegionItem[];
+  value: string;
+  onChange: (value: string) => void;
 }) {
+  return (
+    <div className="space-y-1">
+      <label
+        htmlFor={id}
+        className="block text-[11px] font-bold uppercase text-muted-foreground"
+      >
+        {label}
+      </label>
+      <Select value={value} onValueChange={onChange} disabled={disabled}>
+        <SelectTrigger
+          id={id}
+          type="button"
+          className="w-full text-sm"
+          aria-label={label}
+          aria-invalid={Boolean(error)}
+        >
+          <SelectValue placeholder={placeholder} />
+        </SelectTrigger>
+        <SelectContent>
+          {options.map((option) => (
+            <SelectItem key={option.code} value={option.code}>
+              {option.name}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      {hint ? (
+        <p className="text-[10px] text-muted-foreground">{hint}</p>
+      ) : null}
+      <FieldError message={error} />
+    </div>
+  );
+}
+
+export function StoreStepShipping({ onBack }: { onBack: () => void }) {
   const draft = useOrderDraft((state) => state.draft);
   const setShipping = useOrderDraft((state) => state.setShipping);
   const setDraft = useOrderDraft((state) => state.setDraft);
@@ -63,10 +128,30 @@ export function StoreStepShipping({
     register,
     handleSubmit,
     control,
+    setValue,
     formState: { errors },
   } = form;
 
   const watched = useWatch({ control });
+  const provinceCode = watched.provinceCode ?? "";
+  const cityCode = watched.cityCode ?? "";
+  const districtCode = watched.districtCode ?? "";
+  const subdistrictCode = watched.subdistrictCode ?? "";
+
+  const provincesQuery = useProvinces();
+  const regenciesQuery = useRegencies(provinceCode);
+  const districtsQuery = useDistricts(cityCode);
+  const villagesQuery = useVillages(districtCode);
+
+  const provinces = provincesQuery.data ?? [];
+  const regencies = regenciesQuery.data ?? [];
+  const districts = districtsQuery.data ?? [];
+  const villages = villagesQuery.data ?? [];
+  const shippingRates = useShippingRates();
+  const shippingQuote = resolveShippingQuote(
+    { provinceCode, cityCode },
+    shippingRates,
+  );
 
   useEffect(() => {
     setShipping({
@@ -75,13 +160,86 @@ export function StoreStepShipping({
       street: watched.street ?? "",
       benchmark: watched.benchmark ?? "",
       province: watched.province ?? "",
+      provinceCode: watched.provinceCode ?? "",
       city: watched.city ?? "",
+      cityCode: watched.cityCode ?? "",
       district: watched.district ?? "",
+      districtCode: watched.districtCode ?? "",
       subdistrict: watched.subdistrict ?? "",
+      subdistrictCode: watched.subdistrictCode ?? "",
       postalCode: watched.postalCode ?? "",
       courierNote: watched.courierNote ?? "",
     });
   }, [setShipping, watched]);
+
+  useEffect(() => {
+    if (!siteConfig.couriers.some((courier) => courier.id === draft.courierId)) {
+      setDraft({ courierId: siteConfig.couriers[0]?.id ?? "" });
+    }
+  }, [draft.courierId, setDraft]);
+
+  const clearAfter = (
+    fields: Array<keyof CheckoutShipping>,
+  ) => {
+    for (const field of fields) {
+      setValue(field, "", { shouldValidate: true, shouldDirty: true });
+    }
+  };
+
+  const handleProvinceChange = (code: string) => {
+    const name = provinces.find((item) => item.code === code)?.name ?? "";
+
+    setValue("provinceCode", code, { shouldValidate: true, shouldDirty: true });
+    setValue("province", name, { shouldValidate: true, shouldDirty: true });
+    clearAfter([
+      "cityCode",
+      "city",
+      "districtCode",
+      "district",
+      "subdistrictCode",
+      "subdistrict",
+      "postalCode",
+    ]);
+  };
+
+  const handleCityChange = (code: string) => {
+    const name = regencies.find((item) => item.code === code)?.name ?? "";
+
+    setValue("cityCode", code, { shouldValidate: true, shouldDirty: true });
+    setValue("city", name, { shouldValidate: true, shouldDirty: true });
+    clearAfter([
+      "districtCode",
+      "district",
+      "subdistrictCode",
+      "subdistrict",
+      "postalCode",
+    ]);
+  };
+
+  const handleDistrictChange = (code: string) => {
+    const name = districts.find((item) => item.code === code)?.name ?? "";
+
+    setValue("districtCode", code, { shouldValidate: true, shouldDirty: true });
+    setValue("district", name, { shouldValidate: true, shouldDirty: true });
+    clearAfter(["subdistrictCode", "subdistrict", "postalCode"]);
+  };
+
+  const handleVillageChange = (code: string) => {
+    const village = villages.find((item) => item.code === code);
+
+    setValue("subdistrictCode", code, {
+      shouldValidate: true,
+      shouldDirty: true,
+    });
+    setValue("subdistrict", village?.name ?? "", {
+      shouldValidate: true,
+      shouldDirty: true,
+    });
+    setValue("postalCode", village?.postalCode ?? "", {
+      shouldValidate: true,
+      shouldDirty: true,
+    });
+  };
 
   const onSubmit = handleSubmit((values) => {
     setShipping(values);
@@ -150,40 +308,87 @@ export function StoreStepShipping({
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        <ShippingField
+        <ShippingSelect
           id="shipping-province"
           label="Provinsi *"
-          placeholder="Cth: Jawa Timur"
-          error={errors.province?.message}
-          {...register("province")}
+          placeholder={
+            provincesQuery.isLoading ? "Memuat provinsi..." : "Pilih provinsi"
+          }
+          disabled={provincesQuery.isLoading}
+          options={provinces}
+          value={provinceCode}
+          onChange={handleProvinceChange}
+          hint={
+            provincesQuery.isError
+              ? "Gagal memuat provinsi. Coba muat ulang halaman."
+              : undefined
+          }
+          error={errors.provinceCode?.message}
         />
-        <ShippingField
+        <ShippingSelect
           id="shipping-city"
           label="Kota / Kabupaten *"
-          placeholder="Cth: Kota Malang"
-          error={errors.city?.message}
-          {...register("city")}
+          placeholder={
+            !provinceCode
+              ? "Pilih provinsi dulu"
+              : regenciesQuery.isLoading
+                ? "Memuat kota/kabupaten..."
+                : "Pilih kota/kabupaten"
+          }
+          disabled={!provinceCode || regenciesQuery.isLoading}
+          options={regencies}
+          value={cityCode}
+          onChange={handleCityChange}
+          hint={
+            regenciesQuery.isError
+              ? "Gagal memuat kota/kabupaten."
+              : undefined
+          }
+          error={errors.cityCode?.message}
         />
-        <ShippingField
+        <ShippingSelect
           id="shipping-district"
           label="Kecamatan *"
-          placeholder="Cth: Lowokwaru"
-          error={errors.district?.message}
-          {...register("district")}
+          placeholder={
+            !cityCode
+              ? "Pilih kota/kabupaten dulu"
+              : districtsQuery.isLoading
+                ? "Memuat kecamatan..."
+                : "Pilih kecamatan"
+          }
+          disabled={!cityCode || districtsQuery.isLoading}
+          options={districts}
+          value={districtCode}
+          onChange={handleDistrictChange}
+          hint={
+            districtsQuery.isError ? "Gagal memuat kecamatan." : undefined
+          }
+          error={errors.districtCode?.message}
         />
-        <ShippingField
+        <ShippingSelect
           id="shipping-subdistrict"
           label="Kelurahan / Desa *"
-          placeholder="Cth: Jatimulyo"
-          error={errors.subdistrict?.message}
-          {...register("subdistrict")}
+          placeholder={
+            !districtCode
+              ? "Pilih kecamatan dulu"
+              : villagesQuery.isLoading
+                ? "Memuat kelurahan..."
+                : "Pilih kelurahan/desa"
+          }
+          disabled={!districtCode || villagesQuery.isLoading}
+          options={villages}
+          value={subdistrictCode}
+          onChange={handleVillageChange}
+          hint={villagesQuery.isError ? "Gagal memuat kelurahan." : undefined}
+          error={errors.subdistrictCode?.message}
         />
         <ShippingField
           id="shipping-postal"
           label="Kode Pos (5 Digit) *"
-          placeholder="Cth: 65141"
+          placeholder="Otomatis dari kelurahan"
           maxLength={5}
           inputMode="numeric"
+          hint="Terisi otomatis dari kelurahan. Bisa dikoreksi bila perlu."
           className="[&_input]:font-mono"
           error={errors.postalCode?.message}
           {...register("postalCode")}
@@ -217,15 +422,20 @@ export function StoreStepShipping({
                     : "border-border bg-card hover:bg-secondary",
                 )}
               >
-                <span className="flex items-center justify-between">
+                <span className="flex items-center justify-between gap-2">
                   <span className="text-xs font-bold">{courier.name}</span>
                   <span className="text-xs font-bold text-primary">
-                    {rupiah(courier.price)}
+                    {shippingQuote ? rupiah(shippingQuote.cost) : "Pilih wilayah"}
                   </span>
                 </span>
                 <span className="mt-1 block text-[11px] text-muted-foreground">
                   Estimasi sampai: {courier.est}
                 </span>
+                {shippingQuote ? (
+                  <span className="mt-1 block text-[10px] font-semibold text-accent">
+                    Zona {shippingQuote.label}
+                  </span>
+                ) : null}
               </button>
             );
           })}

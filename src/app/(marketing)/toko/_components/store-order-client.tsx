@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, Package } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
@@ -13,7 +13,7 @@ import { StoreSummary } from "@/app/(marketing)/toko/_components/store-summary";
 import { useHydrateOrderStores } from "@/hooks/use-hydrate-order-stores";
 import { useOrderDraft } from "@/hooks/use-order-draft";
 import { isPremiumProduct } from "@/lib/checkout";
-import { rupiah } from "@/lib/utils";
+import { cn, rupiah } from "@/lib/utils";
 import type { Product } from "@/types/product";
 
 export function StoreOrderClient({ product }: { product: Product }) {
@@ -50,50 +50,16 @@ export function StoreOrderClient({ product }: { product: Product }) {
     startProductDraft,
   ]);
 
-  if (pendingForOtherProduct) {
+  useEffect(() => {
+    if (draft.pendingOrder) {
+      router.replace(`/pesanan/${draft.pendingOrder.code}`);
+    }
+  }, [draft.pendingOrder, router]);
+
+  if (draft.pendingOrder) {
     return (
-      <div className="mx-auto w-full max-w-xl px-6 py-16">
-        <div className="space-y-4 rounded-3xl border border-border bg-card p-8 text-center shadow-soft">
-          <Package className="mx-auto size-10 text-primary" />
-          <h1 className="font-display text-xl font-bold">
-            Ada Pesanan Menunggu Pembayaran
-          </h1>
-          <p className="text-xs leading-relaxed text-muted-foreground">
-            Kamu masih punya pesanan{" "}
-            <b className="font-mono text-foreground">
-              {draft.pendingOrder?.code}
-            </b>{" "}
-            yang belum dibayar. Selesaikan dulu atau mulai pesanan baru untuk
-            produk ini.
-          </p>
-          <div className="flex flex-wrap justify-center gap-2">
-            {draft.pendingOrder?.productId ? (
-              <button
-                type="button"
-                onClick={() =>
-                  router.push(`/toko/${draft.pendingOrder?.productId}`)
-                }
-                className="rounded-full bg-wood px-5 py-2 text-xs font-bold text-primary-foreground"
-              >
-                Lanjutkan Pesanan
-              </button>
-            ) : null}
-            <button
-              type="button"
-              onClick={() => startProductDraft(product.id, defaultColor)}
-              className="rounded-full border border-border px-5 py-2 text-xs font-semibold transition hover:bg-muted"
-            >
-              Mulai Baru
-            </button>
-            <Link
-              href="/toko"
-              className="inline-flex items-center gap-1.5 rounded-full border border-border px-5 py-2 text-xs font-semibold transition hover:bg-muted"
-            >
-              <ArrowLeft className="size-3.5" aria-hidden="true" />
-              Katalog
-            </Link>
-          </div>
-        </div>
+      <div className="mx-auto w-full max-w-xl px-6 py-16 text-center text-sm text-muted-foreground">
+        Mengalihkan ke detail pesanan...
       </div>
     );
   }
@@ -145,11 +111,21 @@ export function StoreOrderClient({ product }: { product: Product }) {
         locked={Boolean(draft.pendingOrder)}
       />
 
-      <div className="grid items-start gap-8 lg:grid-cols-[1fr_340px]">
-        <div className="rounded-3xl border border-border bg-card p-5 shadow-soft sm:p-7">
+      <div
+        className={cn(
+          "items-start gap-8",
+          effectiveStep === 2 ? "" : "grid lg:grid-cols-[1fr_340px]",
+        )}
+      >
+        <div
+          className={cn(
+            effectiveStep === 2
+              ? ""
+              : "rounded-3xl border border-border bg-card p-5 shadow-soft sm:p-7",
+          )}
+        >
           {effectiveStep === 0 ? (
             <StoreStepCustomize
-              product={product}
               onBack={() => router.push("/toko")}
               onNext={() => setStep(1)}
             />
@@ -165,11 +141,13 @@ export function StoreOrderClient({ product }: { product: Product }) {
           )}
         </div>
 
-        <StoreSummary
-          product={product}
-          draft={draft}
-          selectedColor={selectedColor}
-        />
+        {effectiveStep === 2 ? null : (
+          <StoreSummary
+            product={product}
+            draft={draft}
+            selectedColor={selectedColor}
+          />
+        )}
       </div>
     </div>
   );

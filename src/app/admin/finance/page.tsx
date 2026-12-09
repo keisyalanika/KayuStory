@@ -49,31 +49,35 @@ export default async function AdminFinancePage() {
           Rincian Perhitungan
         </h3>
         <dl className="mt-4 divide-y divide-border text-sm">
-          <div className="flex items-center justify-between py-2.5">
-            <dt className="text-muted-foreground">
+          <div className="flex items-start justify-between gap-4 py-2.5">
+            <dt className="min-w-0 text-muted-foreground">
               Omset pesanan lunas ({metrics.paidOrders} transaksi)
             </dt>
-            <dd className="font-semibold text-accent">
+            <dd className="shrink-0 text-right font-semibold text-accent">
               +{rupiah(metrics.totalRevenue)}
             </dd>
           </div>
-          <div className="flex items-center justify-between py-2.5">
-            <dt className="text-muted-foreground">
+          <div className="flex items-start justify-between gap-4 py-2.5">
+            <dt className="min-w-0 text-muted-foreground">
               Estimasi HPP kayu ({metrics.paidOrders} × Rp55.000)
             </dt>
-            <dd className="font-semibold text-destructive">
+            <dd className="shrink-0 text-right font-semibold text-destructive">
               −{rupiah(metrics.totalHpp)}
             </dd>
           </div>
-          <div className="flex items-center justify-between py-2.5">
-            <dt className="text-muted-foreground">Ongkir terkumpul</dt>
-            <dd className="font-semibold text-destructive">
+          <div className="flex items-start justify-between gap-4 py-2.5">
+            <dt className="min-w-0 text-muted-foreground">
+              Ongkir terkumpul
+            </dt>
+            <dd className="shrink-0 text-right font-semibold text-destructive">
               −{rupiah(metrics.totalShipping)}
             </dd>
           </div>
-          <div className="flex items-center justify-between py-3">
-            <dt className="font-bold text-foreground">Laba bersih estimasi</dt>
-            <dd className="font-display text-lg font-bold text-primary">
+          <div className="flex items-start justify-between gap-4 py-3">
+            <dt className="min-w-0 font-bold text-foreground">
+              Laba bersih estimasi
+            </dt>
+            <dd className="shrink-0 text-right font-display text-lg font-bold text-primary">
               {rupiah(metrics.netProfit)}
             </dd>
           </div>

@@ -28,6 +28,13 @@ export const adminModules = [
     title: "Kanban Produksi & Pengiriman",
   },
   {
+    id: "shipping",
+    href: "/admin/shipping",
+    label: "Pengaturan Ongkir",
+    shortLabel: "Ongkir",
+    title: "Pengaturan Ongkir per Wilayah",
+  },
+  {
     id: "finance",
     href: "/admin/finance",
     label: "Laporan Keuangan",

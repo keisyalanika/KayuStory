@@ -39,7 +39,7 @@ export function StoreCatalog({ products }: { products: Product[] }) {
             Pilih Spinning Box Kamu
           </h1>
           <p className="mt-1 max-w-md text-sm leading-relaxed text-muted-foreground">
-            Kado foto kayu putar dengan lampu LED hangat. Tanpa login, draft
+            Kado foto kayu putar dengan 3 tone LED. Tanpa login, draft
             pesanan tersimpan otomatis di perangkat ini.
           </p>
         </div>
@@ -93,10 +93,6 @@ export function StoreCatalog({ products }: { products: Product[] }) {
           ))}
         </div>
       )}
-
-      <p className="mt-8 text-center text-[11px] text-muted-foreground">
-        Gratis cetak &amp; pasang hingga 16 foto · Pembayaran aman via Midtrans
-      </p>
     </div>
   );
 }

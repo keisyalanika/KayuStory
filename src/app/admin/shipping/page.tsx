@@ -1,5 +1,9 @@
-import { permanentRedirect } from "next/navigation";
+import { ShippingRatesManager } from "@/app/admin/_components/shipping-rates-manager";
 
-export default function ShippingRedirectPage() {
-  permanentRedirect("/admin/produksi");
+export const metadata = {
+  title: "Pengaturan Ongkir",
+};
+
+export default function ShippingSettingsPage() {
+  return <ShippingRatesManager />;
 }

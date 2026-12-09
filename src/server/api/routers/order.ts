@@ -3,6 +3,7 @@ import "server-only";
 import {
   checkoutSchema,
   confirmPaymentSchema,
+  deleteOrderSchema,
   orderHistoryQuerySchema,
 } from "@/lib/zod/checkout";
 import { trackOrderSchema } from "@/lib/zod/order";
@@ -27,5 +28,11 @@ export const orderRouter = createTRPCRouter({
     .input(confirmPaymentSchema)
     .mutation(async ({ input }) =>
       orderCheckoutService.confirmPayment(input.code, input.phone),
+    ),
+
+  deleteOrder: publicProcedure
+    .input(deleteOrderSchema)
+    .mutation(async ({ input }) =>
+      orderCheckoutService.deleteOrder(input.code, input.phone),
     ),
 });

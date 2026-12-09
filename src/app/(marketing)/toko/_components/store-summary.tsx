@@ -1,9 +1,10 @@
-/* eslint-disable @next/next/no-img-element */
 "use client";
 
 import { ShieldCheck } from "lucide-react";
 
+import { OrderPhotoCarousel } from "@/components/shared/order-photo-carousel";
 import type { OrderDraft } from "@/hooks/use-order-draft";
+import { useShippingRates } from "@/hooks/use-shipping-rates";
 import { calculateTotals } from "@/lib/checkout";
 import { rupiah } from "@/lib/utils";
 import type { Product } from "@/types/product";
@@ -17,34 +18,37 @@ export function StoreSummary({
   draft: OrderDraft;
   selectedColor: string;
 }) {
+  const shippingRates = useShippingRates();
   const totals = calculateTotals(product, {
     productionSpeed: draft.productionSpeed,
     grafirOption: draft.grafirOption,
-    includeCard: draft.includeCard,
     courierId: draft.courierId,
+    shipping: draft.shipping,
+    shippingRates,
   });
-  const previewPhoto = draft.photos[0] || product.imageUrl;
 
   return (
     <aside className="space-y-4">
       <div className="rounded-3xl border border-border bg-card p-5 shadow-soft lg:sticky lg:top-24">
-        <div className="relative mb-4 aspect-[4/3] overflow-hidden rounded-2xl border border-border bg-black/5">
-          {previewPhoto ? (
-            <img
-              src={previewPhoto}
-              alt={product.name}
-              className="h-full w-full object-cover"
-            />
-          ) : null}
-          <span className="absolute left-2 top-2 rounded-full bg-card/95 px-2.5 py-0.5 text-[10px] font-bold shadow-xs">
-            {product.name}
+        <div className="mb-2 flex items-center justify-between">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+            Foto Kado
           </span>
           {draft.photos.length > 0 ? (
-            <span className="absolute bottom-2 right-2 rounded-full bg-black/70 px-2.5 py-0.5 text-[10px] font-bold text-white">
-              {draft.photos.length} foto dipilih
+            <span className="rounded-full bg-secondary px-2 py-0.5 text-[9px] font-bold text-primary">
+              {draft.photos.length} foto
             </span>
           ) : null}
         </div>
+
+        <OrderPhotoCarousel
+          photos={draft.photos}
+          fallback={product.imageUrl}
+          alt={product.name}
+          aspect="photo"
+          fit="cover"
+          className="mb-4"
+        />
 
         <h3 className="font-display text-base font-bold">Ringkasan Kado</h3>
 
@@ -69,9 +73,7 @@ export function StoreSummary({
           </div>
           <div className="flex justify-between">
             <span className="text-muted-foreground">Grafir</span>
-            <span className="font-semibold">
-              {totals.premium ? totals.grafir.label : "Tanpa Grafir (Lite)"}
-            </span>
+            <span className="font-semibold">{totals.grafir.label}</span>
           </div>
 
           <div className="mt-2 space-y-1.5 border-t border-border/60 pt-2">
@@ -95,19 +97,23 @@ export function StoreSummary({
                 </span>
               </div>
             ) : null}
-            {totals.cardCost > 0 ? (
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">Kartu wax</span>
-                <span className="font-semibold">
-                  +{rupiah(totals.cardCost)}
-                </span>
-              </div>
-            ) : null}
+            <div className="flex justify-between">
+              <span className="text-muted-foreground">
+                Biaya Asuransi Packaging
+              </span>
+              <span className="font-semibold">
+                {rupiah(totals.insuranceCost)}
+              </span>
+            </div>
             <div className="flex justify-between">
               <span className="text-muted-foreground">
                 Ongkir ({totals.courier.name})
               </span>
-              <span className="font-semibold">{rupiah(totals.ongkir)}</span>
+              <span className="font-semibold">
+                {totals.shippingQuote
+                  ? rupiah(totals.ongkir)
+                  : "Pilih wilayah"}
+              </span>
             </div>
           </div>
 
@@ -125,7 +131,7 @@ export function StoreSummary({
             Jaminan Kayu Story
           </div>
           <div>• 100% kayu solid / HPL presisi</div>
-          <div>• Charger Type-C &amp; lampu LED</div>
+          <div>• Charger Type-C &amp; 3 tone LED</div>
           <div>• Gratis cetak &amp; pasang foto</div>
           <div>• Review draft sebelum produksi</div>
         </div>

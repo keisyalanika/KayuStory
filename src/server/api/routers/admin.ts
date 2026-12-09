@@ -6,8 +6,10 @@ import {
   productDeleteSchema,
   productUpdateSchema,
 } from "@/lib/zod/product";
+import { shippingRatesUpdateSchema } from "@/lib/zod/shipping";
 import { adminProductService } from "@/server/services/admin-product-service";
 import { orderWorkflowService } from "@/server/services/order-workflow-service";
+import { shippingRateService } from "@/server/services/shipping-rate-service";
 import {
   adminProcedure,
   createTRPCRouter,
@@ -40,4 +42,10 @@ export const adminRouter = createTRPCRouter({
   deleteProduct: adminProcedure
     .input(productDeleteSchema)
     .mutation(async ({ input }) => adminProductService.deleteProduct(input.id)),
+
+  shippingRates: adminProcedure.query(() => shippingRateService.list()),
+
+  updateShippingRates: adminProcedure
+    .input(shippingRatesUpdateSchema)
+    .mutation(async ({ input }) => shippingRateService.update(input.rates)),
 });

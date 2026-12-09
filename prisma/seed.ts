@@ -6,6 +6,7 @@ import { resolve } from "node:path";
 import { PrismaPg } from "@prisma/adapter-pg";
 
 import { Prisma, PrismaClient } from "../src/generated/prisma/client";
+import { shippingZones } from "../src/lib/config/shipping";
 
 type SeedColor = {
   id?: string;
@@ -338,6 +339,20 @@ async function main() {
         data: toJson(review),
         created_at: now,
         updated_at: now,
+      },
+    });
+  }
+
+  for (const zone of shippingZones) {
+    await prisma.shipping_zones.upsert({
+      where: { id: zone.id },
+      update: {},
+      create: {
+        id: zone.id,
+        label: zone.label,
+        min_cost: zone.defaultRate.minCost,
+        max_cost: zone.defaultRate.maxCost,
+        sort_order: zone.sortOrder,
       },
     });
   }

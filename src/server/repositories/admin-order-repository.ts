@@ -2,7 +2,9 @@ import "server-only";
 
 import { prisma } from "@/lib/db";
 import { formatDate, formatDateTime } from "@/lib/utils";
+import { engravingDesignSchema } from "@/lib/zod/engraving";
 import type { AdminOrder } from "@/types/admin";
+import type { EngravingDesign } from "@/types/engraving";
 
 const orderInclude = {
   order_logs: { orderBy: { logged_at: "asc" as const } },
@@ -18,6 +20,18 @@ async function fetchOrderRows() {
 }
 
 type OrderRow = Awaited<ReturnType<typeof fetchOrderRows>>[number];
+
+function readEngraving(data: unknown): EngravingDesign | null {
+  if (!data || typeof data !== "object" || Array.isArray(data)) {
+    return null;
+  }
+
+  const parsed = engravingDesignSchema.safeParse(
+    (data as Record<string, unknown>).engraving,
+  );
+
+  return parsed.success ? parsed.data : null;
+}
 
 function mapOrder(row: OrderRow): AdminOrder {
   return {
@@ -37,6 +51,7 @@ function mapOrder(row: OrderRow): AdminOrder {
     variantColor: row.variant_color ?? "",
     moment: row.moment ?? "",
     customText: row.custom_text ?? "",
+    engraving: readEngraving(row.data),
     productionSpeed: row.production_speed ?? "",
     productionSpeedCost: row.production_speed_cost,
     grafirOption: row.grafir_option ?? "",

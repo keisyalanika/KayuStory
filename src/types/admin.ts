@@ -1,3 +1,5 @@
+import type { EngravingDesign } from "@/types/engraving";
+
 export type AdminOrderLog = {
   time: string;
   lane: string;
@@ -21,6 +23,7 @@ export type AdminOrder = {
   variantColor: string;
   moment: string;
   customText: string;
+  engraving: EngravingDesign | null;
   productionSpeed: string;
   productionSpeedCost: number;
   grafirOption: string;

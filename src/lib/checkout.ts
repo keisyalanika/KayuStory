@@ -1,4 +1,5 @@
 import { siteConfig } from "@/lib/config/site";
+import { resolveShippingQuote, type ShippingRates } from "@/lib/config/shipping";
 import type { Product } from "@/types/product";
 import type { Courier, GrafirOption, ProductionSpeed } from "@/types/site";
 
@@ -32,31 +33,36 @@ export function calculateTotals(
   options: {
     productionSpeed: string;
     grafirOption: string;
-    includeCard: boolean;
     courierId: string;
+    shipping: { provinceCode: string; cityCode: string };
+    shippingRates?: Partial<ShippingRates>;
   },
 ) {
   const premium = isPremiumProduct(product);
   const speed = getProductionSpeed(options.productionSpeed);
   const grafir = getGrafirOption(options.grafirOption);
   const courier = getCourier(options.courierId);
-  const grafirCost =
-    premium && grafir.id !== "tanpa" ? grafir.cost : 0;
-  const cardCost = options.includeCard ? siteConfig.cardPrice : 0;
+  const grafirCost = grafir.id !== "tanpa" ? grafir.cost : 0;
+  const insuranceCost = siteConfig.packagingInsurancePrice;
   const speedCost = speed.cost;
-  const ongkir = courier.price;
+  const shippingQuote = resolveShippingQuote(
+    options.shipping,
+    options.shippingRates,
+  );
+  const ongkir = shippingQuote?.cost ?? 0;
 
   return {
     premium,
     speed,
     grafir,
     courier,
+    shippingQuote,
     subtotal: product.price,
     speedCost,
     grafirCost,
-    cardCost,
+    insuranceCost,
     ongkir,
     total:
-      product.price + speedCost + grafirCost + cardCost + ongkir,
+      product.price + speedCost + grafirCost + insuranceCost + ongkir,
   };
 }

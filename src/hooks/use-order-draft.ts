@@ -3,7 +3,12 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
+import {
+  ENGRAVING_DEFAULT_FONT,
+  ENGRAVING_DEFAULT_SIZE,
+} from "@/lib/config/engraving";
 import { siteConfig } from "@/lib/config/site";
+import type { EngravingDesign } from "@/types/engraving";
 import type { CheckoutShipping, PendingOrder } from "@/types/order";
 
 export type OrderDraft = {
@@ -11,12 +16,10 @@ export type OrderDraft = {
   productId: number | null;
   variantColor: string;
   moment: string;
-  customText: string;
+  engraving: EngravingDesign | null;
   productionSpeed: string;
   grafirOption: string;
   photos: string[];
-  includeCard: boolean;
-  cardMessage: string;
   courierId: string;
   paymentMethod: string;
   shipping: CheckoutShipping;
@@ -29,9 +32,13 @@ const emptyShipping: CheckoutShipping = {
   street: "",
   benchmark: "",
   province: "",
+  provinceCode: "",
   city: "",
+  cityCode: "",
   district: "",
+  districtCode: "",
   subdistrict: "",
+  subdistrictCode: "",
   postalCode: "",
   courierNote: "",
 };
@@ -41,12 +48,10 @@ export const defaultOrderDraft: OrderDraft = {
   productId: null,
   variantColor: "",
   moment: siteConfig.moments[0] ?? "",
-  customText: "",
+  engraving: null,
   productionSpeed: siteConfig.productionSpeeds[0]?.id ?? "normal",
   grafirOption: siteConfig.grafirOptions[0]?.id ?? "tanpa",
   photos: [],
-  includeCard: true,
-  cardMessage: "",
   courierId: siteConfig.couriers[0]?.id ?? "",
   paymentMethod: siteConfig.paymentMethods[0] ?? "QRIS",
   shipping: emptyShipping,
@@ -103,7 +108,7 @@ export const useOrderDraft = create<OrderDraftState>()(
     }),
     {
       name: "kayustory.order-draft",
-      version: 2,
+      version: 4,
       skipHydration: true,
       migrate: (persistedState, version) => {
         const state = persistedState as
@@ -114,17 +119,55 @@ export const useOrderDraft = create<OrderDraftState>()(
           return persistedState as OrderDraftState;
         }
 
-        if (version < 2) {
-          const oldStep = state.draft.step ?? 0;
-          const newStep = oldStep <= 1 ? 0 : oldStep === 2 ? 1 : 2;
+        const draft: OrderDraft & {
+          includeCard?: boolean;
+          cardMessage?: string;
+          customText?: string;
+        } = { ...state.draft };
 
-          return {
-            ...state,
-            draft: { ...state.draft, step: newStep },
-          } as OrderDraftState;
+        if (version < 2) {
+          const oldStep = draft.step ?? 0;
+          draft.step = oldStep <= 1 ? 0 : oldStep === 2 ? 1 : 2;
         }
 
-        return persistedState as OrderDraftState;
+        if (version < 3) {
+          delete draft.includeCard;
+          delete draft.cardMessage;
+          draft.shipping = {
+            ...draft.shipping,
+            province: "",
+            provinceCode: "",
+            city: "",
+            cityCode: "",
+            district: "",
+            districtCode: "",
+            subdistrict: "",
+            subdistrictCode: "",
+            postalCode: "",
+          };
+        }
+
+        if (version < 4) {
+          const legacyText = draft.customText?.trim() ?? "";
+          draft.engraving = legacyText
+            ? {
+                mode: "text",
+                layers: [
+                  {
+                    id: "layer-1",
+                    text: legacyText,
+                    font: ENGRAVING_DEFAULT_FONT,
+                    size: ENGRAVING_DEFAULT_SIZE,
+                    align: "center",
+                  },
+                ],
+                image: null,
+              }
+            : null;
+          delete draft.customText;
+        }
+
+        return { ...state, draft } as OrderDraftState;
       },
     },
   ),

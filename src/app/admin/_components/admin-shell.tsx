@@ -8,6 +8,7 @@ import {
   ExternalLink,
   LogOut,
   Package,
+  Truck,
   type LucideIcon,
 } from "lucide-react";
 import Image from "next/image";
@@ -26,6 +27,7 @@ const moduleIcons: Record<string, LucideIcon> = {
   orders: Package,
   products: Box,
   produksi: Columns3,
+  shipping: Truck,
   finance: DollarSign,
 };
 
@@ -150,7 +152,7 @@ export function AdminShell({
           </div>
         </header>
 
-        <div className="flex gap-2 overflow-x-auto border-b border-border bg-card px-4 py-2 md:hidden">
+        <div className="sticky top-0 z-20 flex gap-2 overflow-x-auto border-b border-border bg-card px-4 py-2 md:hidden">
           {adminModules.map((module) => (
             <Link
               key={module.id}

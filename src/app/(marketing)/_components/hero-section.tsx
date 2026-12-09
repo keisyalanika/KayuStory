@@ -14,7 +14,7 @@ export function HeroSection() {
 
         <p className="max-w-lg text-sm leading-relaxed text-muted-foreground sm:text-base">
           Kotak kado kayu berputar personal dengan mekanisme 360° yang halus,
-          pencahayaan LED warm white, dan colokan modern Type-C. Sempurna untuk
+          pencahayaan 3 tone LED, dan colokan modern Type-C. Sempurna untuk
           merayakan momen anniversary, wisuda, atau ulang tahun orang tercinta.
         </p>
 

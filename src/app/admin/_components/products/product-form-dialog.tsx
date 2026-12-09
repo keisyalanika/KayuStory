@@ -218,7 +218,7 @@ export function ProductFormDialog({
             <TextField
               id="capacity"
               label="Kapasitas"
-              placeholder="16 foto kenangan"
+              placeholder="15 foto kenangan"
               error={errors.capacity?.message}
               {...register("capacity")}
             />

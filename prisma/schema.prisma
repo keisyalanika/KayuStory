@@ -172,6 +172,15 @@ model users {
   @@index([role], map: "users_role_index")
 }
 
+model shipping_zones {
+  id         String   @id @db.VarChar(50)
+  label      String   @db.VarChar(100)
+  min_cost   Int      @default(0) @db.Integer
+  max_cost   Int      @default(0) @db.Integer
+  sort_order Int      @default(0) @db.Integer
+  updated_at DateTime @updatedAt @db.Timestamp(0)
+}
+
 model reviews {
   id             String    @id @db.VarChar(255)
   order_id       String?   @db.VarChar(255)

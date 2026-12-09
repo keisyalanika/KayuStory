@@ -3,6 +3,7 @@
 
 import {
   ChevronDown,
+  Eraser,
   Loader2,
   Package,
   Search,
@@ -19,6 +20,8 @@ import {
   useOrderHistory,
   useOrderHistoryStatus,
 } from "@/hooks/use-order-history";
+import { useOrderDraft } from "@/hooks/use-order-draft";
+import { useCheckout } from "@/hooks/use-checkout";
 import { cn, formatDate, rupiah } from "@/lib/utils";
 
 type HistoryFilter =
@@ -49,9 +52,50 @@ export function StoreHistory() {
   const { items, ordersByCode, isLoading } = useOrderHistoryStatus();
   const removeItem = useOrderHistory((state) => state.removeItem);
   const clear = useOrderHistory((state) => state.clear);
+  const draft = useOrderDraft((state) => state.draft);
+  const setDraft = useOrderDraft((state) => state.setDraft);
+  const { deleteOrder } = useCheckout();
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<HistoryFilter>("Semua");
   const [expandedCode, setExpandedCode] = useState<string | null>(null);
+
+  const handleDeleteOrder = (
+    code: string,
+    savedPhone?: string,
+  ) => {
+    const phone =
+      savedPhone ||
+      (draft.pendingOrder?.code === code ? draft.shipping.phone : "") ||
+      window.prompt(
+        "Masukkan nomor WhatsApp yang dipakai saat memesan untuk menghapus pesanan:",
+      );
+
+    if (!phone) {
+      return;
+    }
+
+    if (
+      !window.confirm(
+        `Hapus pesanan ${code}? Tindakan ini tidak bisa dibatalkan.`,
+      )
+    ) {
+      return;
+    }
+
+    deleteOrder.mutate(
+      { code, phone },
+      {
+        onSuccess: () => {
+          removeItem(code);
+
+          if (draft.pendingOrder?.code === code) {
+            setDraft({ pendingOrder: null });
+          }
+        },
+        onError: (deleteError) => window.alert(deleteError.message),
+      },
+    );
+  };
 
   const filtered = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -118,14 +162,18 @@ export function StoreHistory() {
           <button
             type="button"
             onClick={() => {
-              if (window.confirm("Hapus semua riwayat pesanan di perangkat ini?")) {
+              if (
+                window.confirm(
+                  "Bersihkan semua riwayat pesanan di perangkat ini? Pesanan di database tidak terhapus.",
+                )
+              ) {
                 clear();
               }
             }}
-            className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-[11px] font-semibold text-destructive transition hover:bg-destructive/10"
+            className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-[11px] font-semibold text-muted-foreground transition hover:bg-muted"
           >
-            <Trash2 className="size-3" aria-hidden="true" />
-            Hapus semua
+            <Eraser className="size-3" aria-hidden="true" />
+            Bersihkan riwayat
           </button>
         </div>
       </div>
@@ -218,6 +266,13 @@ export function StoreHistory() {
                   </div>
 
                   <div className="flex shrink-0 items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => router.push(`/pesanan/${item.code}`)}
+                      className="inline-flex items-center gap-1.5 rounded-full bg-primary px-3 py-1.5 text-[11px] font-bold text-primary-foreground transition hover:opacity-95"
+                    >
+                      Detail
+                    </button>
                     {order ? (
                       <button
                         type="button"
@@ -236,14 +291,21 @@ export function StoreHistory() {
                         />
                       </button>
                     ) : null}
-                    <button
-                      type="button"
-                      onClick={() => removeItem(item.code)}
-                      className="flex size-8 items-center justify-center rounded-full border border-border text-destructive transition hover:bg-destructive/10"
-                      aria-label={`Hapus riwayat ${item.code}`}
-                    >
-                      <Trash2 className="size-3.5" aria-hidden="true" />
-                    </button>
+                    {order &&
+                    (status === "Menunggu Bayar" ||
+                      status === "Kedaluwarsa") ? (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleDeleteOrder(item.code, item.phone)
+                        }
+                        disabled={deleteOrder.isPending}
+                        className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-[11px] font-semibold text-destructive transition hover:bg-destructive/10 disabled:opacity-60"
+                      >
+                        <Trash2 className="size-3" aria-hidden="true" />
+                        Batalkan
+                      </button>
+                    ) : null}
                   </div>
                 </div>
 

@@ -22,9 +22,13 @@ export type CheckoutShipping = {
   street: string;
   benchmark: string;
   province: string;
+  provinceCode: string;
   city: string;
+  cityCode: string;
   district: string;
+  districtCode: string;
   subdistrict: string;
+  subdistrictCode: string;
   postalCode: string;
   courierNote: string;
 };
@@ -37,6 +41,9 @@ export type PendingOrder = {
   status: string;
   productId?: number;
   transactionStatus?: string;
+  productImageUrl?: string;
+  subtotal?: number;
+  variantColor?: string;
 };
 
 export type OrderHistoryItem = {
@@ -44,6 +51,7 @@ export type OrderHistoryItem = {
   productName: string;
   total: number;
   createdAt: string;
+  phone?: string;
 };
 
 export type HistoryOrder = {

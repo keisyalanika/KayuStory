@@ -4,12 +4,15 @@ import { TRPCError } from "@trpc/server";
 
 import { Prisma } from "@/generated/prisma/client";
 import { midtransPaymentMethod } from "@/lib/config/payment";
+import { resolveShippingQuote } from "@/lib/config/shipping";
 import { siteConfig } from "@/lib/config/site";
 import { prisma } from "@/lib/db";
+import { engravingSummary } from "@/lib/engraving";
 import { isMidtransFullyConfigured } from "@/lib/midtrans";
 import { formatDate, formatDateTime } from "@/lib/utils";
 import type { CheckoutInput } from "@/lib/zod/checkout";
 import { productRepository } from "@/server/repositories/product-repository";
+import { shippingRateService } from "@/server/services/shipping-rate-service";
 import type { HistoryOrder } from "@/types/order";
 
 function normalizePhone(value: string | null): string {
@@ -112,21 +115,46 @@ export class OrderCheckoutService {
     const speed = findSpeed(input.productionSpeed);
     const grafir = findGrafir(input.grafirOption);
     const courier = findCourier(input.courierId);
+    const shippingRates = await shippingRateService.getRates();
+    const shippingQuote = resolveShippingQuote(input.shipping, shippingRates);
+
+    if (!shippingQuote) {
+      throw new TRPCError({
+        code: "BAD_REQUEST",
+        message: "Wilayah pengiriman tidak valid.",
+      });
+    }
+
     const noGrafirLabel =
       siteConfig.grafirOptions.find((item) => item.id === "tanpa")?.label ??
       "Tanpa Grafir / Polos";
-    const useGrafir = premium && grafir.id !== "tanpa";
+    const useGrafir = grafir.id !== "tanpa";
+
+    if (useGrafir && !input.engraving) {
+      throw new TRPCError({
+        code: "BAD_REQUEST",
+        message: "Desain ukiran wajib diisi.",
+      });
+    }
+
     const grafirCost = useGrafir ? grafir.cost : 0;
-    const cardCost = input.includeCard ? siteConfig.cardPrice : 0;
-    const total = product.price + speed.cost + grafirCost + cardCost + courier.price;
+    const insuranceCost = siteConfig.packagingInsurancePrice;
+    const total =
+      product.price +
+      speed.cost +
+      grafirCost +
+      insuranceCost +
+      shippingQuote.cost;
 
     const variantColor = premium
       ? "Pine Wood"
       : input.variantColor || product.colors[0]?.name || "Brown Oak";
-    const customText = useGrafir ? input.customText : noGrafirLabel;
-    const grafirLabel = premium ? grafir.label : noGrafirLabel;
+    const customText = useGrafir
+      ? engravingSummary(input.engraving, noGrafirLabel)
+      : noGrafirLabel;
+    const grafirLabel = useGrafir ? grafir.label : noGrafirLabel;
 
-    const finalPhotos = input.photos.slice(0, 16);
+    const finalPhotos = input.photos.slice(0, siteConfig.maxOrderPhotos);
     const shipping = input.shipping;
     const address = buildAddress(shipping);
     const now = new Date();
@@ -136,7 +164,7 @@ export class OrderCheckoutService {
         return await prisma.$transaction(async (tx) => {
           const id = await nextOrderId(tx);
           const sheetRow = Number(id.replace("KSG-", ""));
-          const driveFolder = `/${id}/16-foto-upload/`;
+          const driveFolder = `/${id}/${siteConfig.maxOrderPhotos}-foto-upload/`;
           const dateLabel = formatDate(now);
 
           const legacyData: Prisma.InputJsonValue = {
@@ -147,9 +175,13 @@ export class OrderCheckoutService {
             street: shipping.street,
             benchmark: shipping.benchmark,
             province: shipping.province,
+            provinceCode: shipping.provinceCode,
             city: shipping.city,
+            cityCode: shipping.cityCode,
             district: shipping.district,
+            districtCode: shipping.districtCode,
             subdistrict: shipping.subdistrict,
+            subdistrictCode: shipping.subdistrictCode,
             postalCode: shipping.postalCode,
             courierNote: shipping.courierNote,
             product: product.name,
@@ -160,10 +192,13 @@ export class OrderCheckoutService {
             productionSpeedCost: speed.cost,
             grafirOption: grafirLabel,
             grafirCost,
-            card: input.includeCard,
-            cardMsg: input.includeCard ? input.cardMessage : "",
+            engraving: input.engraving,
+            card: false,
+            cardMsg: "",
             price: product.price,
-            ongkir: courier.price,
+            insuranceCost,
+            ongkir: shippingQuote.cost,
+            shippingZone: shippingQuote.label,
             courier: courier.name,
             total,
             status: "Menunggu Bayar",
@@ -202,10 +237,10 @@ export class OrderCheckoutService {
               production_speed_cost: speed.cost,
               grafir_option: grafirLabel,
               grafir_cost: grafirCost,
-              has_card: input.includeCard,
-              card_message: input.includeCard ? input.cardMessage : null,
+              has_card: false,
+              card_message: null,
               price: product.price,
-              ongkir: courier.price,
+              ongkir: shippingQuote.cost,
               courier: courier.name,
               total,
               status: "Menunggu Bayar",
@@ -340,6 +375,55 @@ export class OrderCheckoutService {
     });
 
     return { id: order.id, status: "Lunas" };
+  }
+
+  async deleteOrder(
+    code: string,
+    phone: string,
+  ): Promise<{ id: string }> {
+    const order = await prisma.orders.findUnique({ where: { id: code } });
+
+    if (!order || normalizePhone(order.phone) !== normalizePhone(phone)) {
+      throw new TRPCError({
+        code: "NOT_FOUND",
+        message: "Kode pesanan dan nomor WhatsApp tidak cocok.",
+      });
+    }
+
+    if (order.status !== "Menunggu Bayar" && order.status !== "Kedaluwarsa") {
+      throw new TRPCError({
+        code: "BAD_REQUEST",
+        message:
+          order.status === "Lunas"
+            ? "Pesanan sudah dibayar dan tidak bisa dihapus."
+            : "Pesanan sudah diproses. Hubungi admin untuk membatalkan.",
+      });
+    }
+
+    const transactionStatus = order.midtrans_transaction_status ?? "";
+
+    if (["settlement", "capture"].includes(transactionStatus)) {
+      throw new TRPCError({
+        code: "BAD_REQUEST",
+        message:
+          "Pembayaran sudah diterima. Pesanan tidak bisa dihapus, hubungi admin.",
+      });
+    }
+
+    if (
+      order.status !== "Kedaluwarsa" &&
+      ["pending", "created"].includes(transactionStatus)
+    ) {
+      throw new TRPCError({
+        code: "BAD_REQUEST",
+        message:
+          "Pembayaran sedang berjalan. Selesaikan atau tunggu kedaluwarsa sebelum menghapus pesanan.",
+      });
+    }
+
+    await prisma.orders.delete({ where: { id: order.id } });
+
+    return { id: order.id };
   }
 }
 

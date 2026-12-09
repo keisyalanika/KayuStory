@@ -122,7 +122,7 @@ export function ProductManager({ products }: { products: AdminProduct[] }) {
       </div>
 
       <div className="flex flex-wrap items-center gap-2 rounded-3xl border border-border bg-card p-4 shadow-soft">
-        <div className="relative min-w-[200px] flex-1">
+        <div className="relative w-full flex-1 sm:min-w-[200px] sm:w-auto">
           <Search
             className="absolute left-3 top-2.5 size-3.5 text-muted-foreground"
             aria-hidden="true"
@@ -138,7 +138,7 @@ export function ProductManager({ products }: { products: AdminProduct[] }) {
         <select
           value={sort}
           onChange={(event) => setSort(event.target.value as SortKey)}
-          className="rounded-xl border border-border bg-card px-3 py-1.5 text-xs font-semibold"
+          className="w-full rounded-xl border border-border bg-card px-3 py-1.5 text-xs font-semibold sm:w-auto"
         >
           {sortOptions.map((option) => (
             <option key={option.value} value={option.value}>

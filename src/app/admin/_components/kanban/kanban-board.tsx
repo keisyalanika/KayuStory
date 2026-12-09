@@ -140,7 +140,8 @@ export function KanbanBoard({ orders }: { orders: AdminOrder[] }) {
         <h2 className="font-display text-base font-bold">Kanban Produksi</h2>
         <p className="mt-0.5 text-xs text-muted-foreground">
           Geser kartu antar kolom untuk mengubah status pesanan.{" "}
-          {totalOrders} pesanan aktif.
+          {totalOrders} pesanan aktif. Geser ke samping untuk melihat kolom
+          lainnya.
         </p>
       </div>
 
@@ -151,7 +152,7 @@ export function KanbanBoard({ orders }: { orders: AdminOrder[] }) {
         }}
         onDragEnd={handleDragEnd}
       >
-        <div className="flex gap-3 overflow-x-auto pb-3">
+        <div className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-3">
           {kanbanColumns.map((column) => {
             const columnOrders = columns[column.id];
             const isIncomingLocked =
@@ -169,7 +170,7 @@ export function KanbanBoard({ orders }: { orders: AdminOrder[] }) {
                     ref={provided.innerRef}
                     {...provided.droppableProps}
                     className={cn(
-                      "flex min-h-[420px] w-[280px] shrink-0 flex-col rounded-3xl border border-border bg-muted/20 p-3 transition",
+                      "flex min-h-[420px] w-[84vw] max-w-[280px] shrink-0 snap-start flex-col rounded-3xl border border-border bg-muted/20 p-3 transition sm:w-[280px]",
                       snapshot.isDraggingOver &&
                         "border-primary/50 bg-primary/5",
                       isIncomingLocked && "opacity-50",

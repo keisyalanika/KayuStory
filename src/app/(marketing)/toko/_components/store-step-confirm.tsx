@@ -4,23 +4,30 @@
 import {
   AlertCircle,
   ArrowLeft,
+  Check,
   CheckCircle2,
+  Copy,
   CreditCard,
-  ImageIcon,
+  Info,
   Loader2,
   MapPin,
-  QrCode,
   RefreshCw,
   ShoppingBag,
+  Trash2,
   Wallet,
 } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { OrderStatusBadge } from "@/components/shared/order-status-badge";
+import { OrderPhotoCarousel } from "@/components/shared/order-photo-carousel";
+import { EngravingPreview } from "@/components/shared/engraving/engraving-preview";
 import { useCheckout } from "@/hooks/use-checkout";
 import { useMidtransSnap } from "@/hooks/use-midtrans-snap";
 import { useOrderDraft } from "@/hooks/use-order-draft";
+import { useOrderHistory } from "@/hooks/use-order-history";
+import { useShippingRates } from "@/hooks/use-shipping-rates";
 import { calculateTotals } from "@/lib/checkout";
 import { midtransPaymentMethod } from "@/lib/config/payment";
 import { cn, rupiah } from "@/lib/utils";
@@ -59,20 +66,23 @@ export function StoreStepConfirm({
   const draft = useOrderDraft((state) => state.draft);
   const setDraft = useOrderDraft((state) => state.setDraft);
   const startNewOrder = useOrderDraft((state) => state.startNewOrder);
-  const { createOrder, confirmPayment, createSnap, syncStatus } =
+  const { createOrder, confirmPayment, createSnap, syncStatus, deleteOrder } =
     useCheckout();
+  const removeHistoryItem = useOrderHistory((state) => state.removeItem);
   const {
     enabled: midtransEnabled,
-    isProduction,
     openSnap,
   } = useMidtransSnap();
   const [error, setError] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+  const shippingRates = useShippingRates();
 
   const totals = calculateTotals(product, {
     productionSpeed: draft.productionSpeed,
     grafirOption: draft.grafirOption,
-    includeCard: draft.includeCard,
     courierId: draft.courierId,
+    shipping: draft.shipping,
+    shippingRates,
   });
 
   const pendingOrder = draft.pendingOrder;
@@ -87,8 +97,50 @@ export function StoreStepConfirm({
   ]
     .filter((part) => part.trim().length > 0)
     .join(", ");
-  const previewPhoto = draft.photos[0] || product.imageUrl;
-  const paymentLabel = midtransEnabled ? midtransPaymentMethod : "QRIS (Demo)";
+  const paymentLabel = midtransEnabled ? "Pembayaran Online" : "QRIS (Demo)";
+  const showEngravingPreview =
+    totals.grafirCost > 0 && Boolean(draft.engraving);
+
+  const previewAside = (
+    <aside className="space-y-5 lg:sticky lg:top-24">
+      <div className="rounded-3xl border border-border bg-card p-4 shadow-soft">
+        <div className="mb-3 flex items-center justify-between gap-2">
+          <h3 className="font-display text-base font-bold">Preview Foto</h3>
+          <span className="rounded-full bg-secondary px-2.5 py-0.5 text-[9px] font-bold text-primary">
+            {draft.photos.length} foto
+          </span>
+        </div>
+        <OrderPhotoCarousel
+          photos={draft.photos}
+          fallback={product.imageUrl}
+          alt={product.name}
+          aspect="square"
+          fit="contain"
+          dark
+        />
+        <p className="mt-2 text-[10px] text-muted-foreground">
+          Geser untuk melihat semua foto yang akan dicetak.
+        </p>
+      </div>
+
+      {showEngravingPreview ? (
+        <div className="rounded-3xl border border-border bg-card p-4 shadow-soft">
+          <h3 className="mb-3 font-display text-base font-bold">
+            Preview Ukiran
+          </h3>
+          <div className="rounded-2xl border border-border bg-muted/20 p-2">
+            <EngravingPreview
+              design={draft.engraving}
+              className="rounded-xl"
+            />
+          </div>
+          <p className="mt-2 text-[10px] text-muted-foreground">
+            Ukiran hitam pada tutup kayu sesuai desain di atas.
+          </p>
+        </div>
+      ) : null}
+    </aside>
+  );
 
   const updatePendingStatus = (
     status: string,
@@ -183,11 +235,9 @@ export function StoreStepConfirm({
       productId: product.id,
       variantColor: selectedColor,
       moment: draft.moment,
-      customText: draft.customText,
       productionSpeed: draft.productionSpeed,
       grafirOption: draft.grafirOption,
-      includeCard: draft.includeCard,
-      cardMessage: draft.cardMessage,
+      engraving: draft.engraving,
       courierId: draft.courierId,
       paymentMethod: midtransEnabled ? midtransPaymentMethod : "QRIS",
       photos: draft.photos,
@@ -214,9 +264,13 @@ export function StoreStepConfirm({
             paymentMethod: payload.paymentMethod,
             status: data.status,
             productId: product.id,
+            productImageUrl: product.imageUrl,
+            subtotal: totals.subtotal,
+            variantColor: selectedColor,
           },
-          step: 2,
         });
+        router.push(`/pesanan/${data.id}`);
+        router.refresh();
       },
     });
   };
@@ -277,201 +331,382 @@ export function StoreStepConfirm({
     createSnap.error?.message ??
     syncStatus.error?.message ??
     confirmPayment.error?.message ??
+    deleteOrder.error?.message ??
     null;
 
   if (pendingOrder) {
     const paid = pendingOrder.status === "Lunas";
     const expired = pendingOrder.status === "Kedaluwarsa";
+    const displayPaymentMethod =
+      pendingOrder.paymentMethod === midtransPaymentMethod
+        ? "Pembayaran Online"
+        : pendingOrder.paymentMethod;
+
+    const copyCode = async () => {
+      try {
+        await navigator.clipboard.writeText(pendingOrder.code);
+        setCopied(true);
+        window.setTimeout(() => setCopied(false), 2000);
+      } catch {
+        // Clipboard API tidak tersedia.
+      }
+    };
+
+    const canDelete =
+      pendingOrder.status === "Menunggu Bayar" ||
+      pendingOrder.status === "Kedaluwarsa";
+
+    const handleDeleteOrder = () => {
+      if (!canDelete) {
+        return;
+      }
+
+      const confirmed = window.confirm(
+        `Hapus pesanan ${pendingOrder.code}? Tindakan ini tidak bisa dibatalkan.`,
+      );
+
+      if (!confirmed) {
+        return;
+      }
+
+      deleteOrder.mutate(
+        {
+          code: pendingOrder.code,
+          phone: draft.shipping.phone,
+        },
+        {
+          onSuccess: () => {
+            removeHistoryItem(pendingOrder.code);
+            setDraft({ pendingOrder: null });
+            router.push("/toko/pesanan");
+          },
+        },
+      );
+    };
 
     return (
-      <div className="space-y-6">
-        <div className="space-y-2 rounded-2xl border border-emerald-300 bg-emerald-50 p-5 text-center">
-          <CheckCircle2 className="mx-auto size-8 text-emerald-600" />
-          <h2 className="font-display text-xl font-bold text-emerald-950">
-            Pesanan Berhasil Dibuat
-          </h2>
-          <p className="text-xs text-emerald-900/80">
-            Simpan kode pesanan ini untuk melacak status kado kamu.
-          </p>
-          <div className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-1.5 font-mono text-sm font-bold text-emerald-900 shadow-xs">
-            {pendingOrder.code}
-          </div>
-          <div className="flex justify-center">
-            <OrderStatusBadge status={pendingOrder.status} />
-          </div>
-        </div>
-
-        <div className="rounded-3xl border border-border bg-card p-5 shadow-soft">
-          <div className="flex items-center justify-between text-sm">
-            <span className="text-muted-foreground">Total tagihan</span>
-            <span className="font-display text-xl font-bold text-primary">
-              {rupiah(pendingOrder.total)}
-            </span>
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
+        <div className="space-y-5">
+          <div>
+            <div className="mb-1 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+              Status Pesanan
+            </div>
+            <div className="flex items-center gap-2.5">
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+                <CheckCircle2 className="size-5" aria-hidden="true" />
+              </span>
+              <h2 className="font-display text-2xl font-bold">
+                Pesanan Berhasil Dibuat
+              </h2>
+            </div>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Pesanan kamu sudah tercatat dan siap diproses.
+            </p>
           </div>
 
-          {midtransEnabled ? (
-            <div className="mt-4 space-y-3">
-              <div className="flex items-center justify-between rounded-2xl border border-border bg-muted/20 p-4">
-                <div className="flex items-center gap-2.5">
-                  <span className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                    <Wallet className="size-5" aria-hidden="true" />
+          <div className="rounded-3xl border border-border bg-card p-5 shadow-soft">
+            <section className="space-y-3">
+              <div className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
+                Kode Pesanan
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2 rounded-full border border-border bg-muted/30 py-1.5 pl-4 pr-2">
+                  <span className="font-mono text-sm font-bold tracking-wide">
+                    {pendingOrder.code}
                   </span>
-                  <div>
-                    <div className="text-sm font-bold">Midtrans Snap</div>
-                    <div className="text-[11px] text-muted-foreground">
-                      QRIS, Virtual Account, GoPay, ShopeePay
-                    </div>
-                  </div>
+                  <button
+                    type="button"
+                    onClick={() => void copyCode()}
+                    className="inline-flex items-center gap-1 rounded-full bg-card px-2.5 py-1 text-[10px] font-bold text-primary transition hover:bg-secondary"
+                  >
+                    {copied ? (
+                      <>
+                        <Check className="size-3" aria-hidden="true" />
+                        Tersalin
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="size-3" aria-hidden="true" />
+                        Salin
+                      </>
+                    )}
+                  </button>
                 </div>
-                <span
-                  className={cn(
-                    "rounded-full px-2.5 py-0.5 text-[10px] font-bold",
-                    isProduction
-                      ? "bg-emerald-100 text-emerald-800"
-                      : "bg-amber-100 text-amber-800",
-                  )}
-                >
-                  {isProduction ? "Production" : "Sandbox"}
-                </span>
+                <OrderStatusBadge status={pendingOrder.status} />
               </div>
 
+              <div className="flex items-start gap-2 rounded-2xl border border-amber-200 bg-amber-50 p-3 text-[11px] leading-relaxed text-amber-900">
+                <Info className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                <span>
+                  <b>Penting:</b> simpan kode{" "}
+                  <b className="font-mono">{pendingOrder.code}</b> untuk
+                  keperluan melacak status pesanan. Buka halaman{" "}
+                  <Link
+                    href="/#lacak"
+                    className="font-bold underline underline-offset-2"
+                  >
+                    Lacak Pesanan
+                  </Link>{" "}
+                  kapan saja.
+                </span>
+              </div>
+            </section>
+
+            <section className="mt-4 space-y-3 border-t border-border pt-4">
+              <div className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
+                Informasi Produk
+              </div>
+              <div className="flex items-center gap-3">
+                <span className="relative size-14 shrink-0 overflow-hidden rounded-xl border border-border bg-black/5">
+                  {product.imageUrl ? (
+                    <img
+                      src={product.imageUrl}
+                      alt={product.name}
+                      className="h-full w-full object-cover"
+                    />
+                  ) : null}
+                </span>
+                <div className="min-w-0">
+                  <div className="truncate text-sm font-bold">
+                    {product.name}
+                  </div>
+                  <div className="text-[11px] text-muted-foreground">
+                    {selectedColor} · {draft.moment}
+                  </div>
+                </div>
+              </div>
+              <ReviewRow label="Grafir" value={totals.grafir.label} />
+            </section>
+
+            <section className="mt-4 space-y-3 border-t border-border pt-4">
+              <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
+                <MapPin className="size-3.5" aria-hidden="true" />
+                Pengiriman
+              </div>
+              <div className="grid gap-2 sm:grid-cols-2">
+                <ReviewRow label="Penerima" value={draft.shipping.name} />
+                <ReviewRow label="WhatsApp" value={draft.shipping.phone} />
+                <ReviewRow label="Alamat" value={address} />
+                <ReviewRow label="Patokan" value={draft.shipping.benchmark} />
+                <ReviewRow
+                  label="Kurir"
+                  value={`${totals.courier.name} · ${totals.courier.est}`}
+                />
+                <ReviewRow
+                  label="Catatan kurir"
+                  value={draft.shipping.courierNote}
+                />
+              </div>
+            </section>
+
+            <section className="mt-4 space-y-3 border-t border-border pt-4">
+              <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
+                <Wallet className="size-3.5" aria-hidden="true" />
+                Pembayaran
+              </div>
+              <ReviewRow label="Metode" value={displayPaymentMethod} />
+
+              {pendingOrder.transactionStatus ? (
+                <div className="flex items-center justify-between rounded-xl border border-border px-3 py-2 text-[11px]">
+                  <span className="text-muted-foreground">
+                    Status transaksi
+                  </span>
+                  <span className="font-mono font-semibold text-foreground">
+                    {pendingOrder.transactionStatus}
+                  </span>
+                </div>
+              ) : null}
+
               {paid ? (
-                <div className="flex items-center justify-center gap-2 rounded-xl bg-emerald-50 px-4 py-3 text-xs font-bold text-emerald-800">
-                  <CheckCircle2 className="size-4" />
-                  Pembayaran dikonfirmasi via Midtrans. Pesanan masuk antrean
-                  desain.
+                <div className="flex items-center justify-center gap-2 rounded-xl bg-muted/40 px-4 py-3 text-xs font-bold text-foreground">
+                  <CheckCircle2 className="size-4 text-primary" />
+                  Pembayaran dikonfirmasi. Pesanan masuk antrean desain.
                 </div>
               ) : expired ? (
                 <div className="flex items-start gap-2 rounded-xl bg-rose-50 px-4 py-3 text-xs font-semibold text-rose-800">
                   <AlertCircle className="mt-0.5 size-4 shrink-0" />
                   Pembayaran kedaluwarsa. Silakan buat pesanan baru.
                 </div>
-              ) : (
-                <>
-                  {pendingOrder.transactionStatus ? (
-                    <div className="flex items-center justify-between rounded-xl border border-border px-3 py-2 text-[11px]">
-                      <span className="text-muted-foreground">
-                        Status transaksi
-                      </span>
-                      <span className="font-mono font-semibold text-foreground">
-                        {pendingOrder.transactionStatus}
-                      </span>
-                    </div>
-                  ) : null}
+              ) : null}
+            </section>
 
-                  <button
-                    type="button"
-                    onClick={handlePayWithSnap}
-                    disabled={createSnap.isPending}
-                    className="flex w-full items-center justify-center gap-2 rounded-2xl bg-accent py-3.5 text-sm font-bold text-accent-foreground shadow-soft transition hover:opacity-95 disabled:opacity-60"
-                  >
-                    {createSnap.isPending ? (
-                      <Loader2 className="size-4 animate-spin" />
-                    ) : (
-                      <CreditCard className="size-4" />
-                    )}
-                    {createSnap.isPending
-                      ? "Menyiapkan pembayaran..."
-                      : pendingOrder.transactionStatus
-                        ? "Lanjutkan Pembayaran"
-                        : "Bayar Sekarang"}
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={handleSyncStatus}
-                    disabled={syncStatus.isPending}
-                    className="flex w-full items-center justify-center gap-2 rounded-full border border-border py-2.5 text-xs font-semibold transition hover:bg-muted disabled:opacity-60"
-                  >
-                    <RefreshCw
-                      className={cn(
-                        "size-3.5",
-                        syncStatus.isPending && "animate-spin",
-                      )}
-                    />
-                    {syncStatus.isPending
-                      ? "Mengecek status..."
-                      : "Cek Status Pembayaran"}
-                  </button>
-
-                  <p className="text-center text-[10px] text-muted-foreground">
-                    Status dicek otomatis setiap 10 detik selama pembayaran
-                    belum selesai.
-                  </p>
-                </>
-              )}
-            </div>
-          ) : (
-            <>
-              <div className="mt-4 rounded-2xl border border-border bg-muted/20 p-5 text-center">
-                <QrCode className="mx-auto size-20 text-foreground" />
-                <p className="mt-2 text-xs font-semibold">
-                  Mode demo pembayaran QRIS. Midtrans belum dikonfigurasi.
-                </p>
-                <p className="mt-1 text-[11px] text-muted-foreground">
-                  Isi <code className="font-mono">MIDTRANS_SERVER_KEY</code> dan{" "}
-                  <code className="font-mono">
-                    NEXT_PUBLIC_MIDTRANS_CLIENT_KEY
-                  </code>{" "}
-                  untuk pembayaran otomatis.
-                </p>
+            <section className="mt-4 space-y-2 border-t border-border pt-4 text-xs">
+              <h3 className="font-display text-sm font-bold">
+                Rincian Pembayaran
+              </h3>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Harga box</span>
+                <span className="font-semibold">
+                  {rupiah(totals.subtotal)}
+                </span>
               </div>
-
-              {paid ? (
-                <div className="mt-4 flex items-center justify-center gap-2 rounded-xl bg-emerald-50 px-4 py-3 text-xs font-bold text-emerald-800">
-                  <CheckCircle2 className="size-4" />
-                  Pembayaran demo dikonfirmasi. Pesanan masuk antrean desain.
+              {totals.speedCost > 0 ? (
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">
+                    Layanan express
+                  </span>
+                  <span className="font-semibold text-primary">
+                    +{rupiah(totals.speedCost)}
+                  </span>
                 </div>
-              ) : (
+              ) : null}
+              {totals.grafirCost > 0 ? (
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Grafir laser</span>
+                  <span className="font-semibold text-primary">
+                    +{rupiah(totals.grafirCost)}
+                  </span>
+                </div>
+              ) : null}
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">
+                  Biaya Asuransi Packaging
+                </span>
+                <span className="font-semibold">
+                  +{rupiah(totals.insuranceCost)}
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">
+                  Ongkir ({totals.courier.name})
+                </span>
+                <span className="font-semibold">{rupiah(totals.ongkir)}</span>
+              </div>
+              <div className="flex items-baseline justify-between border-t border-border pt-2">
+                <span className="text-sm font-bold">Total tagihan</span>
+                <span className="font-display text-lg font-bold text-primary">
+                  {rupiah(pendingOrder.total)}
+                </span>
+              </div>
+            </section>
+
+            {!paid && !expired ? (
+              <section className="mt-4 space-y-3 border-t border-border pt-4">
+                {midtransEnabled ? (
+                  <>
+                    <button
+                      type="button"
+                      onClick={handlePayWithSnap}
+                      disabled={createSnap.isPending}
+                      className="flex w-full items-center justify-center gap-2 rounded-2xl bg-accent py-3.5 text-sm font-bold text-accent-foreground shadow-soft transition hover:opacity-95 disabled:opacity-60"
+                    >
+                      {createSnap.isPending ? (
+                        <Loader2 className="size-4 animate-spin" />
+                      ) : (
+                        <CreditCard className="size-4" />
+                      )}
+                      {createSnap.isPending
+                        ? "Menyiapkan pembayaran..."
+                        : pendingOrder.transactionStatus
+                          ? "Lanjutkan Pembayaran"
+                          : "Bayar Sekarang"}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={handleSyncStatus}
+                      disabled={syncStatus.isPending}
+                      className="flex w-full items-center justify-center gap-2 rounded-full border border-border py-2.5 text-xs font-semibold transition hover:bg-muted disabled:opacity-60"
+                    >
+                      <RefreshCw
+                        className={cn(
+                          "size-3.5",
+                          syncStatus.isPending && "animate-spin",
+                        )}
+                      />
+                      {syncStatus.isPending
+                        ? "Mengecek status..."
+                        : "Cek Status Pembayaran"}
+                    </button>
+
+                    <p className="text-center text-[10px] text-muted-foreground">
+                      Status dicek otomatis setiap 10 detik selama pembayaran
+                      belum selesai.
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <p className="rounded-xl bg-muted/40 px-3 py-2 text-[11px] text-muted-foreground">
+                      Pembayaran demo belum terhubung ke Midtrans. Gunakan
+                      tombol di bawah untuk menandai pesanan sudah dibayar.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={handleConfirmPayment}
+                      disabled={confirmPayment.isPending}
+                      className="flex w-full items-center justify-center gap-2 rounded-2xl bg-accent py-3.5 text-sm font-bold text-accent-foreground shadow-soft transition hover:opacity-95 disabled:opacity-60"
+                    >
+                      {confirmPayment.isPending ? (
+                        <Loader2 className="size-4 animate-spin" />
+                      ) : (
+                        <CheckCircle2 className="size-4" />
+                      )}
+                      {confirmPayment.isPending
+                        ? "Memverifikasi..."
+                        : "Saya Sudah Membayar (Demo)"}
+                    </button>
+                  </>
+                )}
+
+                {paymentErrorMessage ? (
+                  <p className="text-center text-[10px] font-semibold text-destructive">
+                    {paymentErrorMessage}
+                  </p>
+                ) : null}
+              </section>
+            ) : paymentErrorMessage ? (
+              <p className="mt-3 text-center text-[10px] font-semibold text-destructive">
+                {paymentErrorMessage}
+              </p>
+            ) : null}
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={onOpenHistory}
+                className="inline-flex items-center gap-2 rounded-full border border-border px-5 py-2 text-xs font-semibold transition hover:bg-muted"
+              >
+                <ShoppingBag className="size-3.5" aria-hidden="true" />
+                Lihat Pesanan Saya
+              </button>
+              {canDelete ? (
                 <button
                   type="button"
-                  onClick={handleConfirmPayment}
-                  disabled={confirmPayment.isPending}
-                  className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl bg-accent py-3.5 text-sm font-bold text-accent-foreground shadow-soft transition hover:opacity-95 disabled:opacity-60"
+                  onClick={handleDeleteOrder}
+                  disabled={deleteOrder.isPending}
+                  className="inline-flex items-center gap-2 rounded-full border border-border px-5 py-2 text-xs font-semibold text-destructive transition hover:bg-destructive/10 disabled:opacity-60"
                 >
-                  {confirmPayment.isPending ? (
-                    <Loader2 className="size-4 animate-spin" />
+                  {deleteOrder.isPending ? (
+                    <Loader2
+                      className="size-3.5 animate-spin"
+                      aria-hidden="true"
+                    />
                   ) : (
-                    <CheckCircle2 className="size-4" />
+                    <Trash2 className="size-3.5" aria-hidden="true" />
                   )}
-                  {confirmPayment.isPending
-                    ? "Memverifikasi..."
-                    : "Saya Sudah Membayar (Demo)"}
+                  Hapus Pesanan
                 </button>
-              )}
-            </>
-          )}
-
-          {paymentErrorMessage ? (
-            <p className="mt-3 text-center text-[10px] font-semibold text-destructive">
-              {paymentErrorMessage}
-            </p>
-          ) : null}
+              ) : null}
+            </div>
+            <button
+              type="button"
+              onClick={handleStartAgain}
+              className="inline-flex items-center gap-2 rounded-full bg-wood px-5 py-2 text-xs font-bold text-primary-foreground transition hover:opacity-95"
+            >
+              Pesan Kado Lagi
+            </button>
+          </div>
         </div>
-
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <button
-            type="button"
-            onClick={onOpenHistory}
-            className="inline-flex items-center gap-2 rounded-full border border-border px-5 py-2 text-xs font-semibold transition hover:bg-muted"
-          >
-            <ShoppingBag className="size-3.5" aria-hidden="true" />
-            Lihat Pesanan Saya
-          </button>
-          <button
-            type="button"
-            onClick={handleStartAgain}
-            className="inline-flex items-center gap-2 rounded-full bg-wood px-5 py-2 text-xs font-bold text-primary-foreground transition hover:opacity-95"
-          >
-            Pesan Kado Lagi
-          </button>
-        </div>
+        {previewAside}
       </div>
     );
   }
 
   return (
-    <div className="space-y-6">
+    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
+      <div className="space-y-5">
       <div>
         <div className="mb-1 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
           Langkah 3 dari 3
@@ -479,20 +714,20 @@ export function StoreStepConfirm({
         <h2 className="font-display text-2xl font-bold">Konfirmasi Pesanan</h2>
         <p className="mt-0.5 text-xs text-muted-foreground">
           Periksa kembali detail kado. Setelah pesanan dibuat, kamu bisa
-          melanjutkan pembayaran via Midtrans.
+          melanjutkan pembayaran.
         </p>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className="space-y-2.5 rounded-2xl border border-border bg-card p-4">
+      <div className="rounded-3xl border border-border bg-card p-5 shadow-soft">
+        <section className="space-y-3">
           <div className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
-            Produk
+            Informasi Produk
           </div>
           <div className="flex items-center gap-3">
             <span className="relative size-14 shrink-0 overflow-hidden rounded-xl border border-border bg-black/5">
-              {previewPhoto ? (
+              {product.imageUrl ? (
                 <img
-                  src={previewPhoto}
+                  src={product.imageUrl}
                   alt={product.name}
                   className="h-full w-full object-cover"
                 />
@@ -505,42 +740,10 @@ export function StoreStepConfirm({
               </div>
             </div>
           </div>
-          <ReviewRow
-            label="Grafir"
-            value={
-              totals.premium
-                ? totals.grafir.label
-                : "Tanpa Grafir (Lite)"
-            }
-          />
-          {totals.grafirCost > 0 ? (
-            <ReviewRow
-              label="Teks Ukiran"
-              value={draft.customText || "-"}
-            />
-          ) : null}
-        </div>
+          <ReviewRow label="Grafir" value={totals.grafir.label} />
+        </section>
 
-        <div className="space-y-2.5 rounded-2xl border border-border bg-card p-4">
-          <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
-            <ImageIcon className="size-3.5" aria-hidden="true" />
-            Foto & Kartu
-          </div>
-          <ReviewRow
-            label="Foto dipilih"
-            value={`${draft.photos.length} dari 16`}
-          />
-          <ReviewRow
-            label="Kartu ucapan"
-            value={
-              draft.includeCard
-                ? draft.cardMessage || "Ya, tanpa pesan"
-                : "Tidak"
-            }
-          />
-        </div>
-
-        <div className="space-y-2.5 rounded-2xl border border-border bg-card p-4 sm:col-span-2">
+        <section className="mt-4 space-y-3 border-t border-border pt-4">
           <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
             <MapPin className="size-3.5" aria-hidden="true" />
             Pengiriman
@@ -549,10 +752,7 @@ export function StoreStepConfirm({
             <ReviewRow label="Penerima" value={draft.shipping.name} />
             <ReviewRow label="WhatsApp" value={draft.shipping.phone} />
             <ReviewRow label="Alamat" value={address} />
-            <ReviewRow
-              label="Patokan"
-              value={draft.shipping.benchmark}
-            />
+            <ReviewRow label="Patokan" value={draft.shipping.benchmark} />
             <ReviewRow
               label="Kurir"
               value={`${totals.courier.name} · ${totals.courier.est}`}
@@ -562,55 +762,64 @@ export function StoreStepConfirm({
               value={draft.shipping.courierNote}
             />
           </div>
-        </div>
-      </div>
+        </section>
 
-      <div className="space-y-2 rounded-2xl border border-border bg-muted/20 p-4 text-xs">
-        <div className="flex justify-between">
-          <span className="text-muted-foreground">Harga box</span>
-          <span className="font-semibold">{rupiah(totals.subtotal)}</span>
-        </div>
-        {totals.speedCost > 0 ? (
+        <section className="mt-4 space-y-3 border-t border-border pt-4">
+          <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
+            <Wallet className="size-3.5" aria-hidden="true" />
+            Pembayaran
+          </div>
+          <ReviewRow label="Metode" value={paymentLabel} />
+          <p className="text-[10px] text-muted-foreground">
+            Pembayaran dibuka setelah pesanan dibuat.
+          </p>
+        </section>
+
+        <section className="mt-4 space-y-2 border-t border-border pt-4 text-xs">
+          <h3 className="font-display text-sm font-bold">
+            Ringkasan Pesanan
+          </h3>
           <div className="flex justify-between">
-            <span className="text-muted-foreground">Layanan express</span>
-            <span className="font-semibold text-primary">
-              +{rupiah(totals.speedCost)}
+            <span className="text-muted-foreground">Harga box</span>
+            <span className="font-semibold">{rupiah(totals.subtotal)}</span>
+          </div>
+          {totals.speedCost > 0 ? (
+            <div className="flex justify-between">
+              <span className="text-muted-foreground">Layanan express</span>
+              <span className="font-semibold text-primary">
+                +{rupiah(totals.speedCost)}
+              </span>
+            </div>
+          ) : null}
+          {totals.grafirCost > 0 ? (
+            <div className="flex justify-between">
+              <span className="text-muted-foreground">Grafir laser</span>
+              <span className="font-semibold text-primary">
+                +{rupiah(totals.grafirCost)}
+              </span>
+            </div>
+          ) : null}
+          <div className="flex justify-between">
+            <span className="text-muted-foreground">
+              Biaya Asuransi Packaging
+            </span>
+            <span className="font-semibold">
+              +{rupiah(totals.insuranceCost)}
             </span>
           </div>
-        ) : null}
-        {totals.grafirCost > 0 ? (
           <div className="flex justify-between">
-            <span className="text-muted-foreground">Grafir laser</span>
-            <span className="font-semibold text-primary">
-              +{rupiah(totals.grafirCost)}
+            <span className="text-muted-foreground">
+              Ongkir ({totals.courier.name})
+            </span>
+            <span className="font-semibold">{rupiah(totals.ongkir)}</span>
+          </div>
+          <div className="flex items-baseline justify-between border-t border-border pt-2">
+            <span className="text-sm font-bold">Total tagihan</span>
+            <span className="font-display text-lg font-bold text-primary">
+              {rupiah(totals.total)}
             </span>
           </div>
-        ) : null}
-        {totals.cardCost > 0 ? (
-          <div className="flex justify-between">
-            <span className="text-muted-foreground">Kartu wax</span>
-            <span className="font-semibold">+{rupiah(totals.cardCost)}</span>
-          </div>
-        ) : null}
-        <div className="flex justify-between">
-          <span className="text-muted-foreground">
-            Ongkir ({totals.courier.name})
-          </span>
-          <span className="font-semibold">{rupiah(totals.ongkir)}</span>
-        </div>
-        <div className="flex items-baseline justify-between border-t border-border pt-2">
-          <span className="text-sm font-bold">Total tagihan</span>
-          <span className="font-display text-lg font-bold text-primary">
-            {rupiah(totals.total)}
-          </span>
-        </div>
-        <div className="flex items-center justify-between border-t border-border/60 pt-2 text-[11px]">
-          <span className="text-muted-foreground">Pembayaran</span>
-          <span className="inline-flex items-center gap-1.5 font-semibold text-foreground">
-            <Wallet className="size-3.5 text-primary" aria-hidden="true" />
-            {paymentLabel}
-          </span>
-        </div>
+        </section>
       </div>
 
       {paymentErrorMessage ? (
@@ -647,8 +856,10 @@ export function StoreStepConfirm({
 
       <p className="text-center text-[10px] text-muted-foreground">
         Setelah pesanan dibuat, tombol <b>Bayar Sekarang</b> akan muncul untuk
-        membuka Midtrans Snap.
+        melanjutkan pembayaran.
       </p>
+      </div>
+      {previewAside}
     </div>
   );
 }

@@ -2,7 +2,6 @@ export type Courier = {
   id: string;
   name: string;
   est: string;
-  price: number;
 };
 
 export type ProductionSpeed = {
