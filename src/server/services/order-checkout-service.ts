@@ -63,7 +63,7 @@ function buildAddress(shipping: CheckoutInput["shipping"]): string {
 
 async function nextOrderId(tx: Prisma.TransactionClient): Promise<string> {
   const rows = await tx.$queryRaw<{ maxId: bigint | number | null }[]>`
-    SELECT MAX(CAST(SUBSTRING(id, 5) AS UNSIGNED)) AS maxId
+    SELECT MAX(CAST(SUBSTRING(id FROM 5) AS BIGINT)) AS "maxId"
     FROM orders
     WHERE id LIKE 'KSG-%'
   `;

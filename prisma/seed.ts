@@ -3,7 +3,7 @@ import "dotenv/config";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-import { PrismaMariaDb } from "@prisma/adapter-mariadb";
+import { PrismaPg } from "@prisma/adapter-pg";
 
 import { Prisma, PrismaClient } from "../src/generated/prisma/client";
 
@@ -180,14 +180,7 @@ if (!databaseUrl) {
   throw new Error("DATABASE_URL is not set.");
 }
 
-const url = new URL(databaseUrl);
-const adapter = new PrismaMariaDb({
-  host: url.hostname,
-  port: Number(url.port || 3306),
-  user: decodeURIComponent(url.username),
-  password: decodeURIComponent(url.password),
-  database: url.pathname.replace(/^\//, ""),
-});
+const adapter = new PrismaPg({ connectionString: databaseUrl });
 
 const prisma = new PrismaClient({ adapter });
 

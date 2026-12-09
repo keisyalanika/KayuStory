@@ -4,15 +4,15 @@ generator client {
 }
 
 datasource db {
-  provider = "mysql"
+  provider = "postgresql"
 }
 
 model order_logs {
-  id         BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  id         BigInt    @id @default(autoincrement()) @db.BigInt
   order_id   String    @db.VarChar(255)
   lane       String    @db.VarChar(255)
   message    String    @db.Text
-  logged_at  DateTime? @db.DateTime(0)
+  logged_at  DateTime? @db.Timestamp(0)
   created_at DateTime? @db.Timestamp(0)
   updated_at DateTime? @db.Timestamp(0)
   orders     orders    @relation(fields: [order_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "order_logs_order_id_foreign")
@@ -21,10 +21,10 @@ model order_logs {
 }
 
 model order_photos {
-  id         BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  id         BigInt    @id @default(autoincrement()) @db.BigInt
   order_id   String    @db.VarChar(255)
   path       String    @db.VarChar(255)
-  sort_order Int       @default(0) @db.UnsignedSmallInt
+  sort_order Int       @default(0) @db.SmallInt
   created_at DateTime? @db.Timestamp(0)
   updated_at DateTime? @db.Timestamp(0)
   orders     orders    @relation(fields: [order_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "order_photos_order_id_foreign")
@@ -33,7 +33,7 @@ model order_photos {
 }
 
 model order_revision_notes {
-  id         BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  id         BigInt    @id @default(autoincrement()) @db.BigInt
   order_id   String    @db.VarChar(255)
   note       String    @db.Text
   created_at DateTime? @db.Timestamp(0)
@@ -45,7 +45,7 @@ model order_revision_notes {
 
 model orders {
   id                        String                 @id @db.VarChar(255)
-  product_id                BigInt?                @db.UnsignedBigInt
+  product_id                BigInt?                @db.BigInt
   customer_name             String?                @db.VarChar(255)
   phone                     String?                @db.VarChar(255)
   address                   String?                @db.Text
@@ -62,22 +62,22 @@ model orders {
   moment                    String?                @db.VarChar(255)
   custom_text               String?                @db.Text
   production_speed          String?                @db.VarChar(255)
-  production_speed_cost     Int                    @default(0) @db.UnsignedInt
+  production_speed_cost     Int                    @default(0) @db.Integer
   grafir_option             String?                @db.VarChar(255)
-  grafir_cost               Int                    @default(0) @db.UnsignedInt
+  grafir_cost               Int                    @default(0) @db.Integer
   has_card                  Boolean                @default(false)
   card_message              String?                @db.Text
-  price                     Int                    @default(0) @db.UnsignedInt
-  ongkir                    Int                    @default(0) @db.UnsignedInt
+  price                     Int                    @default(0) @db.Integer
+  ongkir                    Int                    @default(0) @db.Integer
   courier                   String?                @db.VarChar(255)
-  total                     Int                    @default(0) @db.UnsignedInt
+  total                     Int                    @default(0) @db.Integer
   status                    String?                @db.VarChar(40)
   ordered_at                DateTime?              @db.Date
   photo_url                 String?                @db.VarChar(255)
   draft_url                 String?                @db.VarChar(255)
   payment_method            String?                @db.VarChar(255)
   drive_folder              String?                @db.VarChar(255)
-  sheet_row                 Int?                   @db.UnsignedInt
+  sheet_row                 Int?                   @db.Integer
   has_reviewed              Boolean                @default(false)
   resi                      String?                @db.VarChar(255)
   midtrans_order_id         String?                @db.VarChar(255)
@@ -98,14 +98,14 @@ model orders {
   products                  products?              @relation(fields: [product_id], references: [id], onDelete: SetNull, onUpdate: NoAction, map: "orders_product_id_foreign")
 
   @@index([ordered_at], map: "orders_ordered_at_index")
-  @@index([product_id], map: "orders_product_id_foreign")
+  @@index([product_id], map: "orders_product_id_index")
   @@index([status], map: "orders_status_index")
   @@index([midtrans_transaction_status], map: "orders_midtrans_transaction_status_index")
 }
 
 model product_colors {
-  id          BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
-  product_id  BigInt    @db.UnsignedBigInt
+  id          BigInt    @id @default(autoincrement()) @db.BigInt
+  product_id  BigInt    @db.BigInt
   code        String    @db.VarChar(255)
   name        String    @db.VarChar(255)
   label       String?   @db.VarChar(255)
@@ -114,7 +114,7 @@ model product_colors {
   tone        String?   @db.VarChar(255)
   description String?   @db.Text
   image_url   String?   @db.VarChar(255)
-  sort_order  Int       @default(0) @db.UnsignedSmallInt
+  sort_order  Int       @default(0) @db.SmallInt
   created_at  DateTime? @db.Timestamp(0)
   updated_at  DateTime? @db.Timestamp(0)
   products    products  @relation(fields: [product_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "product_colors_product_id_foreign")
@@ -124,10 +124,10 @@ model product_colors {
 }
 
 model product_features {
-  id         BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
-  product_id BigInt    @db.UnsignedBigInt
+  id         BigInt    @id @default(autoincrement()) @db.BigInt
+  product_id BigInt    @db.BigInt
   label      String    @db.VarChar(255)
-  sort_order Int       @default(0) @db.UnsignedSmallInt
+  sort_order Int       @default(0) @db.SmallInt
   created_at DateTime? @db.Timestamp(0)
   updated_at DateTime? @db.Timestamp(0)
   products   products  @relation(fields: [product_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "product_features_product_id_foreign")
@@ -136,14 +136,14 @@ model product_features {
 }
 
 model products {
-  id               BigInt             @id @db.UnsignedBigInt
+  id               BigInt             @id @db.BigInt
   name             String?            @db.VarChar(255)
   title_formatted  String?            @db.VarChar(255)
   badge            String?            @db.VarChar(255)
   tag              String?            @db.VarChar(255)
   description      String?            @db.Text
-  price            Int                @default(0) @db.UnsignedInt
-  normal_price     Int                @default(0) @db.UnsignedInt
+  price            Int                @default(0) @db.Integer
+  normal_price     Int                @default(0) @db.Integer
   image_url        String?            @db.VarChar(255)
   lineup_url       String?            @db.VarChar(255)
   material         String?            @db.VarChar(255)
@@ -162,10 +162,10 @@ model products {
 model reviews {
   id             String    @id @db.VarChar(255)
   order_id       String?   @db.VarChar(255)
-  product_id     BigInt?   @db.UnsignedBigInt
+  product_id     BigInt?   @db.BigInt
   user_name      String?   @db.VarChar(255)
   product_name   String?   @db.VarChar(255)
-  rating         Int       @default(5) @db.UnsignedTinyInt
+  rating         Int       @default(5) @db.SmallInt
   reviewed_at    DateTime? @db.Date
   comment        String?   @db.Text
   photo_url      String?   @db.VarChar(255)
