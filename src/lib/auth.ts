@@ -5,25 +5,23 @@ import NextAuth from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import Google from "next-auth/providers/google";
 
-import { adminIdentity, googleOAuthEnabled } from "@/lib/config/auth";
+import { googleOAuthEnabled } from "@/lib/config/auth";
+import { prisma } from "@/lib/db";
 import { loginSchema } from "@/lib/zod/auth";
 import type { UserRole } from "@/types/auth";
 
-async function verifyAdminCredentials(
-  username: string,
-  password: string,
-): Promise<boolean> {
-  const passwordHash = process.env.ADMIN_PASSWORD_HASH;
+async function findAdminUser(username: string, password: string) {
+  const user = await prisma.users.findUnique({
+    where: { username: username.trim().toLowerCase() },
+  });
 
-  if (!passwordHash) {
-    return false;
+  if (!user?.password_hash || user.role !== "admin") {
+    return null;
   }
 
-  if (username.toLowerCase() !== adminIdentity.username) {
-    return false;
-  }
+  const passwordMatches = await bcrypt.compare(password, user.password_hash);
 
-  return bcrypt.compare(password, passwordHash);
+  return passwordMatches ? user : null;
 }
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
@@ -50,19 +48,19 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           return null;
         }
 
-        const isAdmin = await verifyAdminCredentials(
+        const admin = await findAdminUser(
           parsed.data.username,
           parsed.data.password,
         );
 
-        if (!isAdmin) {
+        if (!admin) {
           return null;
         }
 
         return {
-          id: "admin-bootstrap",
-          name: adminIdentity.name,
-          email: adminIdentity.email,
+          id: admin.id,
+          name: admin.name ?? "Admin Operasional",
+          email: admin.email ?? undefined,
           role: "admin" as UserRole,
         };
       },
