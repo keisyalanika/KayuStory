@@ -235,6 +235,7 @@ export function StoreStepConfirm({
       productId: product.id,
       variantColor: selectedColor,
       moment: draft.moment,
+      isNeedPreview: draft.isNeedPreview,
       productionSpeed: draft.productionSpeed,
       grafirOption: draft.grafirOption,
       engraving: draft.engraving,

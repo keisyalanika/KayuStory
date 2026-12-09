@@ -3,9 +3,7 @@ import "server-only";
 import bcrypt from "bcryptjs";
 import NextAuth from "next-auth";
 import Credentials from "next-auth/providers/credentials";
-import Google from "next-auth/providers/google";
 
-import { googleOAuthEnabled } from "@/lib/config/auth";
 import { prisma } from "@/lib/db";
 import { loginSchema } from "@/lib/zod/auth";
 import type { UserRole } from "@/types/auth";
@@ -65,13 +63,6 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         };
       },
     }),
-    ...(googleOAuthEnabled
-      ? [
-          Google({
-            allowDangerousEmailAccountLinking: true,
-          }),
-        ]
-      : []),
   ],
   callbacks: {
     jwt({ token, user }) {

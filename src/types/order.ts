@@ -64,5 +64,6 @@ export type HistoryOrder = {
   orderedAt: string;
   photoUrl: string;
   paymentMethod: string;
+  previewVideoUrl: string;
   logs: OrderLog[];
 };

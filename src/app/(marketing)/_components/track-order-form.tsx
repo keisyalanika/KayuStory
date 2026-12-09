@@ -3,7 +3,6 @@
 import { Search } from "lucide-react";
 
 import { useTrackOrderForm } from "@/hooks/use-track-order-form";
-import { rupiah } from "@/lib/utils";
 
 export function TrackOrderForm({
   defaultOrderId,
@@ -16,8 +15,7 @@ export function TrackOrderForm({
     formState: { errors },
   } = form;
 
-  const order = trackMutation.data;
-  const isNotFound = trackMutation.isSuccess && !order;
+  const isNotFound = trackMutation.isSuccess && !trackMutation.data;
 
   return (
     <div className="mx-auto max-w-lg space-y-4 pt-2">
@@ -64,73 +62,6 @@ export function TrackOrderForm({
           Kode pesanan tidak ditemukan. Pastikan kode sudah benar, contoh:{" "}
           <b>{defaultOrderId}</b>.
         </p>
-      ) : null}
-
-      {order ? (
-        <div className="space-y-4 rounded-3xl border border-border bg-card p-5 text-left shadow-soft">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <div className="font-mono text-sm font-bold text-foreground">
-                {order.id}
-              </div>
-              <div className="text-xs text-muted-foreground">
-                {order.productName} · {order.customerName}
-              </div>
-            </div>
-            <span className="rounded-full border border-border bg-secondary px-3 py-1 text-[10px] font-bold text-primary">
-              {order.status}
-            </span>
-          </div>
-
-          <dl className="grid grid-cols-2 gap-3 text-xs">
-            <div>
-              <dt className="text-[10px] uppercase tracking-wide text-muted-foreground">
-                Total
-              </dt>
-              <dd className="font-semibold text-foreground">
-                {rupiah(order.total)}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-[10px] uppercase tracking-wide text-muted-foreground">
-                Kurir
-              </dt>
-              <dd className="font-semibold text-foreground">{order.courier}</dd>
-            </div>
-            <div>
-              <dt className="text-[10px] uppercase tracking-wide text-muted-foreground">
-                Resi
-              </dt>
-              <dd className="font-semibold text-foreground">
-                {order.resi ?? "Belum tersedia"}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-[10px] uppercase tracking-wide text-muted-foreground">
-                Tanggal Pesan
-              </dt>
-              <dd className="font-semibold text-foreground">
-                {order.orderedAt}
-              </dd>
-            </div>
-          </dl>
-
-          {order.logs.length > 0 ? (
-            <ol className="space-y-2 border-t border-border pt-3">
-              {order.logs.map((log, index) => (
-                <li
-                  key={`${log.time}-${index}`}
-                  className="flex gap-3 text-xs"
-                >
-                  <span className="w-20 shrink-0 text-[10px] font-semibold text-muted-foreground">
-                    {log.time}
-                  </span>
-                  <span className="text-foreground/80">{log.message}</span>
-                </li>
-              ))}
-            </ol>
-          ) : null}
-        </div>
       ) : null}
     </div>
   );

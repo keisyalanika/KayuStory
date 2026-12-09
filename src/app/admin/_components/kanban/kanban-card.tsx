@@ -1,7 +1,7 @@
 "use client";
 
 import { Draggable } from "@hello-pangea/dnd";
-import { ArrowRight, GripVertical, Truck } from "lucide-react";
+import { ArrowRight, GripVertical, Truck, Video } from "lucide-react";
 import Link from "next/link";
 
 import { cn, rupiah } from "@/lib/utils";
@@ -11,10 +11,12 @@ export function KanbanCard({
   order,
   index,
   onUpdateResi,
+  onUpdatePreview,
 }: {
   order: AdminOrder;
   index: number;
   onUpdateResi: (order: AdminOrder) => void;
+  onUpdatePreview: (order: AdminOrder) => void;
 }) {
   return (
     <Draggable draggableId={order.id} index={index}>
@@ -63,7 +65,44 @@ export function KanbanCard({
             <div className="mt-1 text-xs font-semibold text-primary">
               {rupiah(order.total)}
             </div>
+
+            {order.isNeedPreview || order.previewVideoUrl ? (
+              <div className="mt-2 flex flex-wrap items-center gap-1">
+                {order.isNeedPreview ? (
+                  <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-[9px] font-bold text-amber-700">
+                    Perlu Preview
+                  </span>
+                ) : null}
+                {order.previewVideoUrl ? (
+                  <a
+                    href={order.previewVideoUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    onPointerDown={(event) => event.stopPropagation()}
+                    className="inline-flex items-center gap-1 rounded-full bg-secondary px-2 py-0.5 text-[9px] font-bold text-primary transition hover:bg-muted"
+                  >
+                    <Video className="size-2.5" aria-hidden="true" />
+                    Video Preview
+                  </a>
+                ) : null}
+              </div>
+            ) : null}
           </div>
+
+          {order.status === "Review Draft" ||
+          order.status === "Revisi Diminta" ? (
+            <button
+              type="button"
+              onPointerDown={(event) => event.stopPropagation()}
+              onClick={() => onUpdatePreview(order)}
+              className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-2 py-1.5 text-[10px] font-bold text-primary shadow-xs transition hover:bg-muted"
+            >
+              <Video className="size-3" aria-hidden="true" />
+              {order.previewVideoUrl
+                ? "Ubah Video Preview"
+                : "Isi Video Preview"}
+            </button>
+          ) : null}
 
           {order.status === "Dikirim" ? (
             <button

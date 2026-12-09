@@ -18,6 +18,7 @@ export const moveOrderSchema = z.object({
     "dikirim",
     "selesai",
   ]),
+  previewVideoUrl: z.string().trim().max(500).optional(),
 });
 
 export type SaveResiInput = z.infer<typeof saveResiSchema>;

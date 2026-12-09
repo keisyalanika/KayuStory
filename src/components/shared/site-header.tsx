@@ -41,7 +41,7 @@ export function SiteHeader() {
               href="/login"
               className="hidden rounded-full border border-border px-3.5 py-1.5 text-xs font-semibold text-foreground transition hover:bg-muted sm:block"
             >
-              Masuk
+              Admin
             </Link>
             <Link
               href="/toko"

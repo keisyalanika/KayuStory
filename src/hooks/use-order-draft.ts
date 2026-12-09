@@ -16,6 +16,7 @@ export type OrderDraft = {
   productId: number | null;
   variantColor: string;
   moment: string;
+  isNeedPreview: boolean;
   engraving: EngravingDesign | null;
   productionSpeed: string;
   grafirOption: string;
@@ -48,6 +49,7 @@ export const defaultOrderDraft: OrderDraft = {
   productId: null,
   variantColor: "",
   moment: siteConfig.moments[0] ?? "",
+  isNeedPreview: true,
   engraving: null,
   productionSpeed: siteConfig.productionSpeeds[0]?.id ?? "normal",
   grafirOption: siteConfig.grafirOptions[0]?.id ?? "tanpa",
@@ -108,7 +110,7 @@ export const useOrderDraft = create<OrderDraftState>()(
     }),
     {
       name: "kayustory.order-draft",
-      version: 4,
+      version: 5,
       skipHydration: true,
       migrate: (persistedState, version) => {
         const state = persistedState as
@@ -123,6 +125,7 @@ export const useOrderDraft = create<OrderDraftState>()(
           includeCard?: boolean;
           cardMessage?: string;
           customText?: string;
+          isNeedPreview?: boolean;
         } = { ...state.draft };
 
         if (version < 2) {
@@ -165,6 +168,10 @@ export const useOrderDraft = create<OrderDraftState>()(
               }
             : null;
           delete draft.customText;
+        }
+
+        if (version < 5) {
+          draft.isNeedPreview = draft.isNeedPreview ?? true;
         }
 
         return { ...state, draft } as OrderDraftState;

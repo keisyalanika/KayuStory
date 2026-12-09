@@ -45,7 +45,7 @@ export function StoreSummary({
           photos={draft.photos}
           fallback={product.imageUrl}
           alt={product.name}
-          aspect="photo"
+          aspect="square"
           fit="cover"
           className="mb-4"
         />

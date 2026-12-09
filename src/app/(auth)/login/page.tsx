@@ -3,12 +3,11 @@ import { redirect } from "next/navigation";
 
 import { LoginForm } from "@/app/(auth)/login/_components/login-form";
 import { auth } from "@/lib/auth";
-import { googleOAuthEnabled } from "@/lib/config/auth";
 
 export const metadata: Metadata = {
-  title: "Masuk Akun",
+  title: "Masuk Admin",
   description:
-    "Masuk ke akun pelanggan Kayu Story atau portal staff internal untuk mengelola pesanan kado kayu.",
+    "Portal internal Kayu Story untuk mengelola pesanan, produksi, dan pengiriman.",
 };
 
 type LoginPageProps = {
@@ -30,7 +29,6 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
 
   return (
     <LoginForm
-      googleEnabled={googleOAuthEnabled}
       callbackUrl={callbackUrl ?? "/admin"}
     />
   );

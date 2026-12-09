@@ -75,6 +75,8 @@ model orders {
   ordered_at                DateTime?              @db.Date
   photo_url                 String?                @db.VarChar(255)
   draft_url                 String?                @db.VarChar(255)
+  preview_video_url         String?                @db.VarChar(500)
+  is_need_preview           Boolean                @default(false)
   payment_method            String?                @db.VarChar(255)
   drive_folder              String?                @db.VarChar(255)
   sheet_row                 Int?                   @db.Integer

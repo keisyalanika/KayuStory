@@ -11,7 +11,7 @@ export function OrderPhotoGallery({ photos }: { photos: string[] }) {
 
   if (photos.length === 0) {
     return (
-      <div className="flex aspect-video flex-col items-center justify-center gap-2 bg-muted/20 text-muted-foreground">
+      <div className="flex aspect-square flex-col items-center justify-center gap-2 bg-muted/20 text-muted-foreground">
         <ImageIcon className="size-8" aria-hidden="true" />
         <span className="text-xs">Belum ada foto pesanan</span>
       </div>
@@ -24,7 +24,7 @@ export function OrderPhotoGallery({ photos }: { photos: string[] }) {
 
   return (
     <div>
-      <div className="relative aspect-video bg-black/5">
+      <div className="relative aspect-square bg-black/5">
         <Image
           src={active}
           alt={`Foto ${safeIndex + 1}`}

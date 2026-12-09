@@ -9,6 +9,7 @@ import { Inbox } from "lucide-react";
 import { useState } from "react";
 
 import { KanbanCard } from "@/app/admin/_components/kanban/kanban-card";
+import { KanbanPreviewDialog } from "@/app/admin/_components/kanban/kanban-preview-dialog";
 import { KanbanResiDialog } from "@/app/admin/_components/kanban/kanban-resi-dialog";
 import { useAdminOrderActions } from "@/hooks/use-admin-order-actions";
 import { useAdminToast } from "@/hooks/use-admin-toast";
@@ -59,6 +60,12 @@ export function KanbanBoard({ orders }: { orders: AdminOrder[] }) {
     groupOrders(orders),
   );
   const [resiOrder, setResiOrder] = useState<AdminOrder | null>(null);
+  const [previewOrder, setPreviewOrder] = useState<AdminOrder | null>(null);
+  const [pendingReviewMove, setPendingReviewMove] = useState<{
+    sourceColumn: KanbanColumnId;
+    sourceIndex: number;
+    destinationIndex: number;
+  } | null>(null);
   const [draggedOrder, setDraggedOrder] = useState<AdminOrder | null>(null);
   const { moveOrder } = useAdminOrderActions();
   const pushToast = useAdminToast((state) => state.push);
@@ -95,6 +102,21 @@ export function KanbanBoard({ orders }: { orders: AdminOrder[] }) {
       }
     }
 
+    if (destinationColumn === "review" && sourceColumn !== "review") {
+      const dragged = columns[sourceColumn][source.index];
+
+      if (dragged) {
+        setPreviewOrder(dragged);
+        setPendingReviewMove({
+          sourceColumn,
+          sourceIndex: source.index,
+          destinationIndex: destination.index,
+        });
+      }
+
+      return;
+    }
+
     const previousColumns = columns;
     const next = { ...columns };
 
@@ -119,6 +141,7 @@ export function KanbanBoard({ orders }: { orders: AdminOrder[] }) {
             updateOrderInColumns(current, data.id, {
               status: data.status,
               resi: data.resi ?? "",
+              previewVideoUrl: data.previewVideoUrl ?? "",
             }),
           );
         },
@@ -192,6 +215,10 @@ export function KanbanBoard({ orders }: { orders: AdminOrder[] }) {
                           order={order}
                           index={index}
                           onUpdateResi={setResiOrder}
+                          onUpdatePreview={(target) => {
+                            setPendingReviewMove(null);
+                            setPreviewOrder(target);
+                          }}
                         />
                       ))}
 
@@ -225,6 +252,59 @@ export function KanbanBoard({ orders }: { orders: AdminOrder[] }) {
               }),
             );
             setResiOrder(null);
+          }}
+        />
+      ) : null}
+
+      {previewOrder ? (
+        <KanbanPreviewDialog
+          key={`${previewOrder.id}-${previewOrder.previewVideoUrl}`}
+          order={previewOrder}
+          onClose={() => {
+            setPreviewOrder(null);
+            setPendingReviewMove(null);
+          }}
+          onSaved={(previewVideoUrl) => {
+            const target = previewOrder;
+
+            setColumns((current) => {
+              if (!target) {
+                return current;
+              }
+
+              if (pendingReviewMove) {
+                const next = { ...current };
+                const sourceList = [
+                  ...current[pendingReviewMove.sourceColumn],
+                ];
+                const reviewList = [...current.review];
+                const [moved] = sourceList.splice(
+                  pendingReviewMove.sourceIndex,
+                  1,
+                );
+
+                if (moved) {
+                  reviewList.splice(pendingReviewMove.destinationIndex, 0, {
+                    ...moved,
+                    status: "Review Draft",
+                    previewVideoUrl,
+                  });
+                }
+
+                next[pendingReviewMove.sourceColumn] = sourceList;
+                next.review = reviewList;
+
+                return next;
+              }
+
+              return updateOrderInColumns(current, target.id, {
+                status: "Review Draft",
+                previewVideoUrl,
+              });
+            });
+
+            setPreviewOrder(null);
+            setPendingReviewMove(null);
           }}
         />
       ) : null}

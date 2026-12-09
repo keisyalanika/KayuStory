@@ -48,7 +48,7 @@ export function SiteFooter() {
               Pesan kado
             </Link>
             <Link href="/login" className="transition hover:text-sidebar-foreground">
-              Masuk akun
+              Masuk admin
             </Link>
           </nav>
         </div>

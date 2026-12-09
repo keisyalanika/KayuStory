@@ -66,6 +66,8 @@ function mapOrder(row: OrderRow): AdminOrder {
     orderedAt: formatDate(row.ordered_at),
     photoUrl: row.photo_url ?? "",
     draftUrl: row.draft_url ?? "",
+    previewVideoUrl: row.preview_video_url ?? "",
+    isNeedPreview: row.is_need_preview,
     photos: row.order_photos.map((photo) => photo.path),
     paymentMethod: row.payment_method ?? "",
     driveFolder: row.drive_folder ?? "",

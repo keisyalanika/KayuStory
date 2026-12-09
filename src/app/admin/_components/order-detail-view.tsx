@@ -1,6 +1,7 @@
 import {
   ArrowLeft,
   CreditCard,
+  ExternalLink,
   FolderOpen,
   ImageIcon,
   MapPin,
@@ -9,6 +10,7 @@ import {
   Palette,
   Phone,
   User,
+  Video,
   type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
@@ -145,6 +147,32 @@ export function OrderDetailView({ order }: { order: AdminOrder }) {
                 label="Teks Ukiran"
                 value={order.customText}
               />
+              <InfoRow
+                icon={Video}
+                label="Preview Produk"
+                value={
+                  order.isNeedPreview
+                    ? "Pelanggan perlu preview"
+                    : "Langsung finalisasi"
+                }
+              />
+              {order.previewVideoUrl ? (
+                <div className="flex items-start justify-between gap-4">
+                  <span className="flex shrink-0 items-center gap-1.5 text-muted-foreground">
+                    <Video className="size-3.5" aria-hidden="true" />
+                    Video Preview
+                  </span>
+                  <a
+                    href={order.previewVideoUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 text-right font-semibold text-primary underline underline-offset-2"
+                  >
+                    Buka video
+                    <ExternalLink className="size-3" aria-hidden="true" />
+                  </a>
+                </div>
+              ) : null}
               {order.cardMessage ? (
                 <InfoRow
                   icon={MessageSquare}

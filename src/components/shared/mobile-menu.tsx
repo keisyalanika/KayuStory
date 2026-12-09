@@ -91,7 +91,7 @@ export function MobileMenu() {
               onClick={closeMenu}
               className="block rounded-full border border-border px-5 py-3 text-center text-sm font-semibold"
             >
-              Masuk
+              Admin
             </Link>
             <Link
               href="/toko"

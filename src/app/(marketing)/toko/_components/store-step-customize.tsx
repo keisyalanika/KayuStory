@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, ArrowRight } from "lucide-react";
+import { ArrowLeft, ArrowRight, CheckCircle2, Circle } from "lucide-react";
 import { useState } from "react";
 
 import { EngravingEditor } from "@/components/shared/engraving/engraving-editor";
@@ -11,7 +11,7 @@ import {
   createDefaultEngraving,
   normalizeEngravingDesign,
 } from "@/lib/engraving";
-import { rupiah } from "@/lib/utils";
+import { cn, rupiah } from "@/lib/utils";
 import { engravingDesignSchema } from "@/lib/zod/engraving";
 
 export function StoreStepCustomize({
@@ -122,6 +122,89 @@ export function StoreStepCustomize({
             Tanpa grafir: tutup box dibuat polos alami (+Rp0).
           </p>
         )}
+      </div>
+
+      <div className="space-y-3 rounded-3xl border border-border bg-card p-5 shadow-soft">
+        <div>
+          <h3 className="text-xs font-bold uppercase tracking-wider">
+            Preview Produk
+          </h3>
+          <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+            Apakah kamu ingin mendapatkan preview produk terlebih dahulu
+            sebelum produk difinalisasi?
+          </p>
+        </div>
+
+        <div className="space-y-2">
+          <label
+            className={cn(
+              "flex cursor-pointer items-start gap-3 rounded-2xl border-2 p-3.5 transition",
+              draft.isNeedPreview
+                ? "border-primary bg-primary/5"
+                : "border-border hover:bg-muted/40",
+            )}
+          >
+            <input
+              type="radio"
+              name="is-need-preview"
+              checked={draft.isNeedPreview}
+              onChange={() => setDraft({ isNeedPreview: true })}
+              className="sr-only"
+            />
+            <CheckCircle2
+              className={cn(
+                "mt-0.5 size-5 shrink-0",
+                draft.isNeedPreview
+                  ? "text-primary"
+                  : "text-muted-foreground/40",
+              )}
+              aria-hidden="true"
+            />
+            <span>
+              <span className="block text-xs font-bold">
+                Ya, saya ingin melihat preview dan memberikan revisi jika
+                diperlukan.
+              </span>
+              <span className="mt-0.5 block text-[10px] text-muted-foreground">
+                Pesanan masuk tahap review terlebih dahulu sebelum produksi.
+              </span>
+            </span>
+          </label>
+
+          <label
+            className={cn(
+              "flex cursor-pointer items-start gap-3 rounded-2xl border-2 p-3.5 transition",
+              !draft.isNeedPreview
+                ? "border-primary bg-primary/5"
+                : "border-border hover:bg-muted/40",
+            )}
+          >
+            <input
+              type="radio"
+              name="is-need-preview"
+              checked={!draft.isNeedPreview}
+              onChange={() => setDraft({ isNeedPreview: false })}
+              className="sr-only"
+            />
+            <Circle
+              className={cn(
+                "mt-0.5 size-5 shrink-0",
+                !draft.isNeedPreview
+                  ? "text-primary"
+                  : "text-muted-foreground/40",
+              )}
+              aria-hidden="true"
+            />
+            <span>
+              <span className="block text-xs font-bold">
+                Tidak, langsung finalisasi produk.
+              </span>
+              <span className="mt-0.5 block text-[10px] text-muted-foreground">
+                Pesanan langsung diproses tanpa tahap review preview.
+              </span>
+            </span>
+          </label>
+        </div>
       </div>
 
       <div className="flex items-center justify-between border-t border-border pt-5">

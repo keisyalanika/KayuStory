@@ -38,6 +38,8 @@ export type AdminOrder = {
   orderedAt: string;
   photoUrl: string;
   draftUrl: string;
+  previewVideoUrl: string;
+  isNeedPreview: boolean;
   photos: string[];
   paymentMethod: string;
   driveFolder: string;

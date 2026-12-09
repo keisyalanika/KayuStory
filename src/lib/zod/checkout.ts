@@ -129,6 +129,7 @@ export const checkoutSchema = z.object({
     .trim()
     .min(1, "Momen wajib dipilih.")
     .max(120, "Momen terlalu panjang."),
+  isNeedPreview: z.boolean(),
   engraving: engravingDesignSchema.nullable(),
   productionSpeed: z.string().trim().min(1).max(100),
   grafirOption: z.string().trim().min(1).max(100),

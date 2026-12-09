@@ -9,7 +9,21 @@ type OrderPatch = {
   status: string;
   resi?: string;
   draft_url?: string | null;
+  preview_video_url?: string | null;
 };
+
+function isGoogleDriveUrl(value: string): boolean {
+  try {
+    const url = new URL(value);
+
+    return (
+      url.protocol === "https:" &&
+      ["drive.google.com", "docs.google.com"].includes(url.hostname)
+    );
+  } catch {
+    return false;
+  }
+}
 
 function resolveKanbanStatus(
   currentStatus: string,
@@ -95,7 +109,13 @@ export class OrderWorkflowService {
   async moveToKanbanColumn(
     orderId: string,
     targetColumn: KanbanColumnId,
-  ): Promise<{ id: string; status: string; resi: string | null }> {
+    previewVideoUrl?: string,
+  ): Promise<{
+    id: string;
+    status: string;
+    resi: string | null;
+    previewVideoUrl: string | null;
+  }> {
     const order = await prisma.orders.findUnique({
       where: { id: orderId },
       select: {
@@ -104,6 +124,7 @@ export class OrderWorkflowService {
         resi: true,
         photo_url: true,
         draft_url: true,
+        preview_video_url: true,
       },
     });
 
@@ -140,15 +161,43 @@ export class OrderWorkflowService {
       targetColumn === "review"
         ? order.draft_url ?? order.photo_url ?? null
         : order.draft_url;
+    let nextPreviewVideoUrl = order.preview_video_url;
+
+    if (targetColumn === "review") {
+      const candidate = (
+        previewVideoUrl ??
+        order.preview_video_url ??
+        ""
+      ).trim();
+
+      if (!isGoogleDriveUrl(candidate)) {
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message:
+            "Link Google Drive video preview wajib diisi sebelum pesanan masuk tahap review.",
+        });
+      }
+
+      nextPreviewVideoUrl = candidate;
+    }
+
     const statusChanged = nextStatus !== currentStatus;
     const resiChanged = nextResi !== order.resi;
     const draftChanged = nextDraftUrl !== order.draft_url;
+    const previewChanged =
+      nextPreviewVideoUrl !== order.preview_video_url;
 
-    if (!statusChanged && !resiChanged && !draftChanged) {
+    if (
+      !statusChanged &&
+      !resiChanged &&
+      !draftChanged &&
+      !previewChanged
+    ) {
       return {
         id: order.id,
         status: currentStatus,
         resi: nextResi,
+        previewVideoUrl: nextPreviewVideoUrl,
       };
     }
 
@@ -159,6 +208,7 @@ export class OrderWorkflowService {
           status: nextStatus,
           resi: nextResi,
           draft_url: nextDraftUrl,
+          preview_video_url: nextPreviewVideoUrl,
           updated_at: new Date(),
         },
       });
@@ -177,6 +227,7 @@ export class OrderWorkflowService {
       id: order.id,
       status: nextStatus,
       resi: nextResi,
+      previewVideoUrl: nextPreviewVideoUrl,
     };
   }
 

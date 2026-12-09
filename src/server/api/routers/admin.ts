@@ -28,6 +28,7 @@ export const adminRouter = createTRPCRouter({
       orderWorkflowService.moveToKanbanColumn(
         input.orderId,
         input.targetColumn,
+        input.previewVideoUrl,
       ),
     ),
 
